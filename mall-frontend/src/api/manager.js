@@ -137,6 +137,90 @@ export function calculateCouponDiscount(userCouponId, amount) {
     return axios.post('/coupon/calculate', { userCouponId, amount })
 }
 
+// ==================== 管理端优惠券API ====================
+
+/**
+ * 获取优惠券模板列表（管理端）
+ * @param {Object} params - 查询参数
+ * @param {number} params.pageNum - 页码
+ * @param {number} params.pageSize - 每页大小
+ * @param {string} params.name - 优惠券名称（可选）
+ * @param {string} params.type - 优惠券类型（可选）
+ * @param {number} params.status - 状态（可选）
+ * @returns {Promise}
+ */
+export function getCouponTemplatesAdmin(params) {
+    return axios.get('/admin/coupon/templates', { params })
+}
+
+/**
+ * 获取优惠券模板详情
+ * @param {number} id - 模板ID
+ * @returns {Promise}
+ */
+export function getCouponTemplateDetail(id) {
+    return axios.get(`/admin/coupon/template/${id}`)
+}
+
+/**
+ * 创建优惠券模板
+ * @param {Object} data - 优惠券模板数据
+ * @returns {Promise}
+ */
+export function createCouponTemplate(data) {
+    return axios.post('/admin/coupon/template', data)
+}
+
+/**
+ * 更新优惠券模板
+ * @param {Object} data - 优惠券模板数据
+ * @returns {Promise}
+ */
+export function updateCouponTemplate(data) {
+    return axios.put('/admin/coupon/template', data)
+}
+
+/**
+ * 更新优惠券模板上下架状态
+ * @param {number} id - 模板ID
+ * @param {number} status - 状态：0=下架，1=上架
+ * @returns {Promise}
+ */
+export function updateCouponTemplateStatus(id, status) {
+    return axios.put(`/admin/coupon/template/${id}/status`, null, {
+        params: { status }
+    })
+}
+
+/**
+ * 删除优惠券模板
+ * @param {number} id - 模板ID
+ * @returns {Promise}
+ */
+export function deleteCouponTemplate(id) {
+    return axios.delete(`/admin/coupon/template/${id}`)
+}
+
+/**
+ * 获取优惠券统计数据
+ * @param {number} templateId - 模板ID（可选，不传则返回全局统计）
+ * @returns {Promise}
+ */
+export function getCouponStatistics(templateId) {
+    return axios.get('/admin/coupon/statistics', {
+        params: templateId ? { templateId } : undefined
+    })
+}
+
+/**
+ * 获取优惠券使用记录
+ * @param {Object} params - 查询参数
+ * @returns {Promise}
+ */
+export function getCouponUsageLogs(params) {
+    return axios.get('/admin/coupon/usage-logs', { params })
+}
+
 // 评论模块 API
 export function getCommentsByProductId(productId, pageNum = 1, pageSize = 10) {
     return axios.get(`/comment/product/${productId}`, { params: { pageNum, pageSize } })

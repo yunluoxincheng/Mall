@@ -83,17 +83,9 @@ public class CouponAdminServiceImpl implements ICouponAdminService {
             throw new BusinessException(ResponseCode.COUPON_TEMPLATE_NOT_FOUND);
         }
 
-        // 检查是否已被领取
-        if (template.getReceivedCount() > 0) {
-            // 已被领取的模板只能修改部分字段
-            template.setName(dto.getName());
-            template.setDescription(dto.getDescription());
-            template.setSortOrder(dto.getSortOrder());
-            template.setStatus(dto.getStatus());
-        } else {
-            // 未被领取的模板可以修改所有字段
-            BeanUtils.copyProperties(dto, template);
-        }
+        // 允许修改所有字段
+        // 注意：已领取的优惠券数据保存在 user_coupon 表中，不受此修改影响
+        BeanUtils.copyProperties(dto, template);
 
         couponTemplateMapper.updateById(template);
     }

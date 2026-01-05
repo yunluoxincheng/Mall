@@ -35,13 +35,13 @@
       <!-- 用户资产 -->
       <el-divider />
       <div class="user-assets">
-        <div class="asset-item" @click="goToRedPackets">
-          <div class="asset-icon red-packet">
-            <el-icon :size="24"><Ticket /></el-icon>
+        <div class="asset-item" @click="goToMemberCenter">
+          <div class="asset-icon member-center">
+            <el-icon :size="24"><Medal /></el-icon>
           </div>
           <div class="asset-info">
-            <div class="asset-value">{{ userInfo.redPackets }}</div>
-            <div class="asset-label">红包</div>
+            <div class="asset-value">{{ userInfo.vipLevel }}</div>
+            <div class="asset-label">会员中心</div>
           </div>
         </div>
         <div class="asset-item" @click="goToCoupons">
@@ -235,7 +235,7 @@ import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Cookies from 'js-cookie'
-import { getOrderPage, getCartList, getUserInfo, signIn, getSignInStatus, getContinuousDays as getContinuousDaysApi, getFavorites } from '@/api/manager'
+import { getOrderPage, getCartList, getUserInfo, signIn, getSignInStatus, getContinuousDays as getContinuousDaysApi, getFavorites, getMyCoupons } from '@/api/manager'
 import { useFavoriteEvents } from '@/utils/favoriteEvents'
 import {
   UserFilled,
@@ -265,10 +265,11 @@ import {
 const router = useRouter()
 const route = useRoute()
 
-// 监听路由变化，当返回个人中心页面时重新加载收藏数量
+// 监听路由变化，当返回个人中心页面时重新加载收藏数量和优惠券数量
 watch(() => route.path, (newPath) => {
   if (newPath === '/profile') {
     loadFavoriteCount()
+    loadCouponCount()
   }
 })
 
@@ -279,7 +280,6 @@ const userInfo = ref({
   avatar: '',
   vipStatus: false,
   vipLevel: '',
-  redPackets: 0,
   coupons: 0,
   points: 0
 })
@@ -299,19 +299,20 @@ const loadUserInfo = async () => {
       userInfo.value.avatar = userAvatar || ''
       // Check if user role is ADMIN (role = 1 means ADMIN)
       isAdmin.value = userInfoData.role === 1
-      
+
       // 从 API 获取最新的用户信息
       try {
         const response = await getUserInfo()
         if (response.data && response.data.success) {
           const userData = response.data.data
-          userInfo.value.redPackets = userData.redPackets || 0
+          // 设置会员等级
+          userInfo.value.vipLevel = getMemberLevelName(userData.level || 1)
           userInfo.value.points = userData.points || 0
         }
       } catch (apiError) {
         console.error('从 API 获取用户信息失败:', apiError)
         // API 调用失败，使用默认值
-        userInfo.value.redPackets = 0
+        userInfo.value.vipLevel = getMemberLevelName(1)
         userInfo.value.points = 0
       }
     } catch (err) {
@@ -441,6 +442,23 @@ const loadFavoriteCount = async () => {
   }
 }
 
+// 加载优惠券数量
+const loadCouponCount = async () => {
+  const adminInfo = Cookies.get('admin_info')
+  if (!adminInfo) return
+
+  try {
+    // 获取第一页，每页1条，只需要获取总数
+    const response = await getMyCoupons('', 1, 1)
+    if (response.data && response.data.success) {
+      userInfo.value.coupons = response.data.data.total || 0
+    }
+  } catch (err) {
+    console.error('加载优惠券数量失败:', err)
+    userInfo.value.coupons = 0
+  }
+}
+
 // 防抖版本的加载收藏数量
 let favoriteCountDebounceTimer = null
 const debouncedLoadFavoriteCount = () => {
@@ -457,6 +475,7 @@ onMounted(() => {
   loadUserInfo()
   loadOrderCount()
   loadFavoriteCount()
+  loadCouponCount()
   loadSignInStatus()
 
   // 设置事件监听 - 监听收藏变化
@@ -523,16 +542,31 @@ const handleLogout = () => {
   })
 }
 
-// 跳转到红包页面
-const goToRedPackets = () => {
-  ElMessage.info('跳转到红包页面')
-  // router.push('/user/red-packets')
+// 跳转到会员中心
+const goToMemberCenter = () => {
+  if (!userInfo.value.userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+  router.push('/vip-center')
+}
+
+// 获取会员等级名称
+const getMemberLevelName = (level) => {
+  const levelMap = {
+    1: '普通会员',
+    2: '铜牌会员',
+    3: '银牌会员',
+    4: '金牌会员',
+    5: '钻石会员'
+  }
+  return levelMap[level] || '普通会员'
 }
 
 // 跳转到优惠券页面
 const goToCoupons = () => {
-  ElMessage.info('跳转到优惠券页面')
-  // router.push('/user/coupons')
+  router.push('/coupon-center')
 }
 
 // 跳转到积分页面
@@ -729,8 +763,8 @@ const goToAdminPanel = () => {
   overflow: hidden;
 }
 
-.asset-icon.red-packet {
-  background: linear-gradient(135deg, #f56c6c 0%, #e03131 100%);
+.asset-icon.member-center {
+  background: linear-gradient(135deg, #ff9500 0%, #ff6a00 100%);
 }
 
 .asset-icon.coupon {

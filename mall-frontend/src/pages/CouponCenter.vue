@@ -49,17 +49,17 @@
             </div>
             <div class="coupon-content">
               <div class="coupon-info">
-                <div class="coupon-type-tag">{{ coupon.type === 'FIXED_AMOUNT' ? '满减' : '折扣' }}</div>
+                <div class="coupon-type-tag">{{ coupon.type === 2 ? '折扣' : '满减' }}</div>
                 <h3 class="coupon-name">{{ coupon.name }}</h3>
                 <p class="coupon-desc">{{ coupon.description }}</p>
-                
+
                 <div class="coupon-details">
-                  <span v-if="coupon.type === 'FIXED_AMOUNT'" class="discount-tag">
+                  <span v-if="coupon.type === 2" class="discount-tag">
+                    <span class="discount-value">{{ coupon.discountPercentage }}折</span>
+                  </span>
+                  <span v-else class="discount-tag">
                     <span class="discount-symbol">¥</span>
                     <span class="discount-value">{{ coupon.discountAmount }}</span>
-                  </span>
-                  <span v-else-if="coupon.type === 'PERCENTAGE'" class="discount-tag">
-                    <span class="discount-value">{{ coupon.discountPercentage }}折</span>
                   </span>
                   
                   <div class="coupon-condition">
@@ -100,16 +100,16 @@
       <el-tab-pane label="我的优惠券" name="my-coupons">
         <!-- 优惠券分类过滤 -->
         <div class="my-coupons-filter" v-if="myCoupons.length > 0">
-          <el-button 
-            v-for="status in ['AVAILABLE', 'USED', 'EXPIRED']" 
-            :key="status"
-            :type="currentCouponStatus === status ? 'primary' : 'default'"
+          <el-button
+            v-for="status in [{key: 0, label: '可用'}, {key: 1, label: '已使用'}, {key: 2, label: '已过期'}]"
+            :key="status.key"
+            :type="currentCouponStatus === status.key ? 'primary' : 'default'"
             size="small"
-            @click="filterMyCouponsByStatus(status)"
+            @click="filterMyCouponsByStatus(status.key)"
             class="filter-btn"
           >
-            {{ status === 'AVAILABLE' ? '可用' : status === 'USED' ? '已使用' : '已过期' }}
-            <span class="badge">{{ getStatusCount(status) }}</span>
+            {{ status.label }}
+            <span class="badge">{{ getStatusCount(status.key) }}</span>
           </el-button>
         </div>
         
@@ -133,7 +133,7 @@
           
           <div v-for="coupon in filteredMyCoupons" :key="coupon.id" class="coupon-card my-coupon">
             <div class="coupon-status-badge" :class="getCouponStatusClass(coupon.status)">
-              {{ String(coupon.status || 'AVAILABLE').toUpperCase() === 'AVAILABLE' ? '可用' : String(coupon.status).toUpperCase() === 'USED' ? '已使用' : '已过期' }}
+              {{ coupon.status === 0 ? '可用' : coupon.status === 1 ? '已使用' : '已过期' }}
             </div>
             <!-- 优惠券图片 -->
             <div class="coupon-image" v-if="coupon.image">
@@ -141,19 +141,19 @@
             </div>
             <div class="coupon-content">
               <div class="coupon-info">
-                <div class="coupon-type-tag">{{ coupon.type === 'FIXED_AMOUNT' ? '满减' : '折扣' }}</div>
+                <div class="coupon-type-tag">{{ coupon.type === 2 ? '折扣' : '满减' }}</div>
                 <h3 class="coupon-name">{{ coupon.name }}</h3>
                 <p class="coupon-desc">{{ coupon.description }}</p>
-                
+
                 <div class="coupon-details">
-                  <span v-if="coupon.type === 'FIXED_AMOUNT'" class="discount-tag">
+                  <span v-if="coupon.type === 2" class="discount-tag">
+                    <span class="discount-value">{{ coupon.discountPercentage }}折</span>
+                  </span>
+                  <span v-else class="discount-tag">
                     <span class="discount-symbol">¥</span>
                     <span class="discount-value">{{ coupon.discountAmount }}</span>
                   </span>
-                  <span v-else-if="coupon.type === 'PERCENTAGE'" class="discount-tag">
-                    <span class="discount-value">{{ coupon.discountPercentage }}折</span>
-                  </span>
-                  
+
                   <div class="coupon-condition">
                     <span v-if="coupon.minAmount > 0" class="condition-item">
                       <el-icon><DocumentCopy /></el-icon>
@@ -166,10 +166,10 @@
                   </div>
                 </div>
               </div>
-              
+
               <div class="coupon-action-my">
-                <el-button 
-                  v-if="coupon.status === 'AVAILABLE' || coupon.status === 0"
+                <el-button
+                  v-if="coupon.status === 0"
                   type="primary"
                   @click="useCoupon(coupon)"
                   class="use-btn"
@@ -177,7 +177,7 @@
                   <el-icon><ShoppingCart /></el-icon>
                   去使用
                 </el-button>
-                <span v-else-if="coupon.status === 'USED' || coupon.status === 1" class="status-text used">
+                <span v-else-if="coupon.status === 1" class="status-text used">
                   <el-icon><SuccessFilled /></el-icon>
                   已使用
                 </span>
@@ -237,17 +237,17 @@ const availableCoupons = ref([])
 const myCoupons = ref([])
 const receivingCouponId = ref(null)
 const userInfo = ref({ userId: null })
-const currentCouponStatus = ref('AVAILABLE')
+const currentCouponStatus = ref(0)
 
 // 计算优惠券统计
 const availableCouponCount = computed(() => {
-  return myCoupons.value.filter(c => String(c.status || '').toUpperCase() === 'AVAILABLE').length
+  return myCoupons.value.filter(c => c.status === 0).length
 })
 const usedCouponCount = computed(() => {
-  return myCoupons.value.filter(c => String(c.status || '').toUpperCase() === 'USED').length
+  return myCoupons.value.filter(c => c.status === 1).length
 })
 const expiredCouponCount = computed(() => {
-  return myCoupons.value.filter(c => String(c.status || '').toUpperCase() === 'EXPIRED').length
+  return myCoupons.value.filter(c => c.status === 2).length
 })
 const totalCouponCount = computed(() => {
   return myCoupons.value.length
@@ -259,15 +259,15 @@ const filteredMyCoupons = computed(() => {
     return myCoupons.value
   }
   return myCoupons.value.filter(c => {
-    const status = String(c.status || 'AVAILABLE').toUpperCase()
-    return status === currentCouponStatus.value
+    return c.status === currentCouponStatus.value
   })
 })
 
 // 获取优惠券状态样式
 const getCouponStatusClass = (status) => {
-  if (!status) return 'status-available'
-  return `status-${String(status).toLowerCase()}`
+  if (status === 0) return 'status-available'
+  if (status === 1) return 'status-used'
+  return 'status-expired'
 }
 
 // 格式化日期
@@ -282,11 +282,12 @@ const loadAvailableCoupons = async () => {
   try {
     const response = await getCouponTemplates(1, 50)
     if (response.data && response.data.success) {
-      const records = response.data.data.records || []
-      // 数据验证
+      // 后端返回的是 List<CouponTemplateVO>，不是分页数据
+      const records = response.data.data || []
+      // 数据验证 - type 是数字类型
       availableCoupons.value = records.map(coupon => ({
         ...coupon,
-        type: coupon.type || 'FIXED_AMOUNT',
+        type: coupon.type ?? 1,
         discountAmount: coupon.discountAmount || 0,
         discountPercentage: coupon.discountPercentage || 0,
         description: coupon.description || '',
@@ -307,11 +308,11 @@ const loadMyCoupons = async () => {
     const response = await getMyCoupons('', 1, 50)
     if (response.data && response.data.success) {
       const records = response.data.data.records || []
-      // 数据验证
+      // 数据验证 - type 是数字类型
       myCoupons.value = records.map(coupon => ({
         ...coupon,
-        status: coupon.status || 'AVAILABLE',
-        type: coupon.type || 'FIXED_AMOUNT',
+        status: coupon.status ?? 0,
+        type: coupon.type ?? 1,
         discountAmount: coupon.discountAmount || 0,
         discountPercentage: coupon.discountPercentage || 0,
         description: coupon.description || '',
@@ -373,10 +374,7 @@ const filterMyCouponsByStatus = (status) => {
 
 // 获取指定状态的优惠券数量
 const getStatusCount = (status) => {
-  return myCoupons.value.filter(c => {
-    const couponStatus = String(c.status || 'AVAILABLE').toUpperCase()
-    return couponStatus === status
-  }).length
+  return myCoupons.value.filter(c => c.status === status).length
 }
 
 // 使用优惠券

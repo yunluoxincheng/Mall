@@ -39,9 +39,9 @@ public class CouponTemplateDTO {
     private BigDecimal discountAmount;
 
     /**
-     * 折扣比例（百分比券专用，如85表示85折）
+     * 折扣比例（百分比券专用，如85表示85折，满减券可为0或null）
      */
-    @DecimalMin(value = "1.00", message = "折扣比例不能小于1")
+    @DecimalMin(value = "0.00", message = "折扣比例不能为负数")
     @DecimalMax(value = "99.00", message = "折扣比例不能大于99")
     private BigDecimal discountPercentage;
 

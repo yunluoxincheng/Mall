@@ -1,5 +1,13 @@
 <template>
   <div class="points-exchange-page">
+    <!-- 返回按钮 -->
+    <div class="back-header">
+      <el-button type="primary" plain @click="goBack" class="back-btn">
+        <el-icon><ArrowLeft /></el-icon>
+        返回
+      </el-button>
+    </div>
+
     <!-- 页面头部 -->
     <div class="page-header">
       <h1 class="page-title">积分兑换</h1>
@@ -171,11 +179,16 @@
 import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Coin, Document, SuccessFilled } from '@element-plus/icons-vue'
+import { Coin, Document, SuccessFilled, ArrowLeft } from '@element-plus/icons-vue'
 import Cookies from 'js-cookie'
 import { getPointsExchangeProducts, exchangePointsProduct, getUserInfo } from '@/api/manager'
 
 const router = useRouter()
+
+// 返回上一页
+const goBack = () => {
+  router.go(-1)
+}
 
 // 数据
 const products = ref([])
@@ -438,6 +451,15 @@ onMounted(() => {
   min-height: 100vh;
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
   padding: 20px;
+}
+
+.back-header {
+  margin-bottom: 20px;
+}
+
+.back-btn {
+  border-radius: 50px !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 }
 
 .page-header {

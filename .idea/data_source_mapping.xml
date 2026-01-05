@@ -4,6 +4,7 @@
     <file url="file://$PROJECT_DIR$/.idea/queries/Query.sql" value="96ba0774-e037-47bc-bb07-24d5932da00b" />
     <file url="file://$PROJECT_DIR$/.idea/queries/Query_1.sql" value="2c48ad8f-bc53-434c-af8c-bdf387e946c6" />
     <file url="file://$PROJECT_DIR$/.idea/queries/Query_2.sql" value="96ba0774-e037-47bc-bb07-24d5932da00b" />
+    <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V5__Add_coupon_tables.sql" value="96ba0774-e037-47bc-bb07-24d5932da00b" />
     <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V6__Add_tracking_to_points_exchange.sql" value="96ba0774-e037-47bc-bb07-24d5932da00b" />
   </component>
 </project>
