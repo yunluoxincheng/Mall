@@ -64,6 +64,21 @@ public class PointsExchange {
      */
     private String remark;
 
+    /**
+     * 物流单号
+     */
+    private String trackingNumber;
+
+    /**
+     * 发货时间
+     */
+    private LocalDateTime shipTime;
+
+    /**
+     * 完成时间
+     */
+    private LocalDateTime completeTime;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

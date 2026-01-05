@@ -2396,6 +2396,137 @@ curl -X GET "http://localhost:8080/api/admin/coupon/statistics" \
 
 **权限**: 管理员
 
+### 积分兑换订单管理
+
+#### 分页查询积分兑换订单
+
+**请求**: `GET /api/admin/points-exchange`
+
+**权限**: 管理员
+
+**请求参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| pageNum | Integer | 否 | 页码，默认1 |
+| pageSize | Integer | 否 | 每页大小，默认10 |
+| exchangeNo | String | 否 | 兑换单号（模糊查询） |
+| userId | Long | 否 | 用户ID |
+| productName | String | 否 | 商品名称（模糊查询） |
+| status | Integer | 否 | 兑换状态（0-待发货，1-已发货，2-已完成） |
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": {
+    "total": 50,
+    "records": [
+      {
+        "id": 1,
+        "exchangeNo": "EXG1734567890123",
+        "userId": 2,
+        "username": "user123",
+        "productName": "100元优惠券",
+        "pointsUsed": 1000,
+        "status": 0,
+        "statusText": "待发货",
+        "receiverName": "张三",
+        "receiverPhone": "13800138000",
+        "receiverAddress": "北京市朝阳区xxx",
+        "createTime": "2024-12-23 12:30:00"
+      }
+    ],
+    "pageNum": 1,
+    "pageSize": 10
+  }
+}
+```
+
+#### 查询积分兑换订单详情
+
+**请求**: `GET /api/admin/points-exchange/{exchangeId}`
+
+**权限**: 管理员
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| exchangeId | Long | 是 | 兑换记录ID |
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "data": {
+    "id": 1,
+    "exchangeNo": "EXG1734567890123",
+    "userId": 2,
+    "username": "user123",
+    "productId": 10,
+    "productName": "100元优惠券",
+    "pointsUsed": 1000,
+    "status": 1,
+    "statusText": "已发货",
+    "receiverName": "张三",
+    "receiverPhone": "13800138000",
+    "receiverAddress": "北京市朝阳区xxx",
+    "remark": "请尽快发货",
+    "trackingNumber": "SF1234567890",
+    "shipTime": "2024-12-23 14:00:00",
+    "completeTime": null,
+    "createTime": "2024-12-23 12:30:00",
+    "updateTime": "2024-12-23 14:00:00"
+  }
+}
+```
+
+#### 积分兑换订单发货
+
+**请求**: `PUT /api/admin/points-exchange/ship`
+
+**权限**: 管理员
+
+**请求参数**:
+
+```json
+{
+  "exchangeId": 1,
+  "trackingNumber": "SF1234567890"
+}
+```
+
+**字段说明**:
+
+| 字段名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| exchangeId | Long | 是 | 兑换记录ID |
+| trackingNumber | String | 否 | 物流单号 |
+
+**响应**: 成功
+
+#### 完成积分兑换订单
+
+**请求**: `PUT /api/admin/points-exchange/{exchangeId}/complete`
+
+**权限**: 管理员
+
+**路径参数**:
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| exchangeId | Long | 是 | 兑换记录ID |
+
+**说明**: 将已发货的订单标记为已完成
+
+**响应**: 成功
+
 ---
 
 ## 开发工具接口

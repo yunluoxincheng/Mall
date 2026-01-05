@@ -25,15 +25,19 @@ public class PointsExchangeController {
     private final IPointsExchangeService pointsExchangeService;
 
     /**
-     * 获取可兑换的商品列表
+     * 分页获取可兑换的商品列表
      */
     @GetMapping("/products")
-    public Result<List<PointsProductVO>> getAvailableProducts(HttpServletRequest request) {
+    public Result<com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProductVO>> getAvailableProducts(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
         Long userId = (Long) request.getAttribute("userId");
         if (userId == null) {
             return Result.error(ResponseCode.UNAUTHORIZED);
         }
-        List<PointsProductVO> products = pointsExchangeService.getAvailableProducts(userId);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProductVO> products =
+            pointsExchangeService.getAvailableProducts(userId, pageNum, pageSize);
         return Result.success(products);
     }
 

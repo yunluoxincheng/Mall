@@ -93,13 +93,13 @@
               :transition-item-class="'no-transition'"
             >
               <el-carousel-item v-for="(banner, index) in banners" :key="index">
-                <div class="carousel-item" :style="{ backgroundColor: banner.type === 'video' ? 'transparent' : banner.color }">
+                <div class="carousel-item" :class="{ 'video-item': banner.type === 'video' }" :style="{ backgroundColor: banner.color }">
                   <!-- 如果是视频，显示视频（桌面端） -->
-                  <video v-if="banner.type === 'video' && !isMobile" 
-                    class="banner-video" 
+                  <video v-if="banner.type === 'video' && !isMobile"
+                    class="banner-video"
                     :src="banner.video"
                     autoplay
-                    muted 
+                    muted
                     :key="`video-${index}-${currentCarouselIndex}`"
                     @ended="handleVideoEnded"
                   />
@@ -935,7 +935,7 @@
 
     .activity-carousel :deep(.el-carousel) {
       height: 100%;
-      border-radius: 0;
+      border-radius: 8px 8px 0 0;
     }
 
     .activity-item {
@@ -1109,7 +1109,7 @@
     .banner-video {
       width: 100% !important;
       height: 100% !important;
-      object-fit: cover;
+      object-fit: fill;
       display: block;
       vertical-align: top;
       margin: 0 !important;

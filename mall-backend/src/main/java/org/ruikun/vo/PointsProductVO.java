@@ -45,6 +45,11 @@ public class PointsProductVO {
     private Integer exchangeCount;
 
     /**
+     * 商品类型 1-实物商品 2-优惠券
+     */
+    private Integer productType;
+
+    /**
      * 状态
      */
     private Integer status;

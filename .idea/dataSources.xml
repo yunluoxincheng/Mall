@@ -25,7 +25,7 @@
       </jdbc-additional-properties>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
-    <data-source source="LOCAL" name="jdbc:mysql://localhost:3306/easymall?useUnicode=true&amp;characterEncoding=utf-8&amp;useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true [DEBUG]" group="​EasyMallApplication" uuid="790e0add-dfd4-4c86-9b43-c9c460a62f18">
+    <data-source source="LOCAL" name="jdbc:mysql://localhost:3306/easymall?useUnicode=true&amp;characterEncoding=utf-8&amp;useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true [DEBUG]" group="​EasyMallApplication" uuid="b74fd09f-7a66-42e8-8027-aa4189278034">
       <driver-ref>mysql.8</driver-ref>
       <synchronize>true</synchronize>
       <imported>true</imported>

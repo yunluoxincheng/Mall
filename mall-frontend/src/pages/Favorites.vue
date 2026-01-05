@@ -76,12 +76,14 @@
       <!-- 分页 -->
       <div class="pagination" v-if="total > 0">
         <el-pagination
-          background
-          layout="prev, pager, next"
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50, 100]"
           :total="total"
-          :page-size="pageSize"
-          :current-page="currentPage"
-          @current-change="handlePageChange"
+          layout="total, sizes, prev, pager, next, jumper"
+          background
+          @update:current-page="handlePageChange"
+          @update:page-size="handlePageSizeChange"
         />
       </div>
     </div>
@@ -223,6 +225,11 @@ const goToHome = () => {
 // 分页切换
 const handlePageChange = (page) => {
   loadFavorites(page)
+}
+
+// 每页数量变化
+const handlePageSizeChange = () => {
+  loadFavorites(1)
 }
 
 // 菜单选择

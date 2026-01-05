@@ -13,6 +13,7 @@ import ProductDetail from "@/pages/ProductDetail.vue"
 import VipCenterPage from "@/pages/VipCenterPage.vue"
 import PointsRecords from "@/pages/PointsRecords.vue"
 import PointsExchange from "@/pages/PointsExchange.vue"
+import PointsExchangeRecords from "@/pages/PointsExchangeRecords.vue"
 import SearchResults from "@/pages/SearchResults.vue"
 import CouponCenter from "@/pages/CouponCenter.vue"
 import Favorites from "@/pages/Favorites.vue"
@@ -103,6 +104,12 @@ const routes = [
         name: "points-exchange",
         component: PointsExchange,
         meta: { title: "积分兑换" }
+    },
+    {
+        path: "/points-exchange-records",
+        name: "points-exchange-records",
+        component: PointsExchangeRecords,
+        meta: { title: "兑换记录" }
     },
     {
         path: "/search",

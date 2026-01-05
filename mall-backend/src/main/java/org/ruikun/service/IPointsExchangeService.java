@@ -13,12 +13,14 @@ import java.util.List;
 public interface IPointsExchangeService {
 
     /**
-     * 获取所有可兑换的商品列表
+     * 分页获取可兑换的商品列表
      *
      * @param userId 用户ID（用于判断是否可兑换）
-     * @return 可兑换商品列表
+     * @param pageNum 页码
+     * @param pageSize 页大小
+     * @return 可兑换商品分页数据
      */
-    List<PointsProductVO> getAvailableProducts(Long userId);
+    com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProductVO> getAvailableProducts(Long userId, Integer pageNum, Integer pageSize);
 
     /**
      * 兑换商品

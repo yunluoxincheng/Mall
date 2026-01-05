@@ -1,6 +1,5 @@
 package org.ruikun.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -17,21 +16,18 @@ public class PointsExchangeDTO {
     private Long productId;
 
     /**
-     * 收货人姓名
+     * 收货人姓名（实物商品必填）
      */
-    @NotBlank(message = "收货人姓名不能为空")
     private String receiverName;
 
     /**
-     * 收货人电话
+     * 收货人电话（实物商品必填）
      */
-    @NotBlank(message = "收货人电话不能为空")
     private String receiverPhone;
 
     /**
-     * 收货地址
+     * 收货地址（实物商品必填）
      */
-    @NotBlank(message = "收货地址不能为空")
     private String receiverAddress;
 
     /**

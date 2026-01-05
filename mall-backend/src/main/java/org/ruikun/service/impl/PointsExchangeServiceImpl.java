@@ -1,6 +1,7 @@
 package org.ruikun.service.impl;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -38,26 +39,36 @@ public class PointsExchangeServiceImpl implements IPointsExchangeService {
     private final org.ruikun.service.ICouponService couponService;
 
     @Override
-    public List<PointsProductVO> getAvailableProducts(Long userId) {
+    public com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProductVO> getAvailableProducts(Long userId, Integer pageNum, Integer pageSize) {
         // 获取用户积分
         User user = userMapper.selectById(userId);
         Integer userPoints = (user != null) ? user.getPoints() : 0;
 
-        // 查询所有上架的积分商品
+        // 分页查询所有上架的积分商品
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProduct> page =
+            new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(pageNum, pageSize);
         LambdaQueryWrapper<PointsProduct> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PointsProduct::getStatus, 1)
                .orderByAsc(PointsProduct::getSortOrder)
                .orderByDesc(PointsProduct::getCreateTime);
 
-        List<PointsProduct> products = pointsProductMapper.selectList(wrapper);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProduct> productPage =
+            pointsProductMapper.selectPage(page, wrapper);
 
         // 转换为VO并设置是否可兑换
-        return products.stream().map(product -> {
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<PointsProductVO> voPage =
+            new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>();
+        BeanUtils.copyProperties(productPage, voPage, "records");
+
+        List<PointsProductVO> voList = productPage.getRecords().stream().map(product -> {
             PointsProductVO vo = new PointsProductVO();
             BeanUtils.copyProperties(product, vo);
             vo.setCanExchange(userPoints >= product.getPointsRequired() && product.getStock() > 0);
             return vo;
         }).collect(Collectors.toList());
+
+        voPage.setRecords(voList);
+        return voPage;
     }
 
     @Override
@@ -111,7 +122,18 @@ public class PointsExchangeServiceImpl implements IPointsExchangeService {
             // 返回优惠券ID作为兑换编号
             return "CPN" + userCouponId;
         } else {
-            // 兑换实物商品（原有逻辑）
+            // 兑换实物商品
+            // 校验收货信息
+            if (StrUtil.isBlank(exchangeDTO.getReceiverName())) {
+                throw new BusinessException(ResponseCode.VALIDATION_ERROR, "收货人姓名不能为空");
+            }
+            if (StrUtil.isBlank(exchangeDTO.getReceiverPhone())) {
+                throw new BusinessException(ResponseCode.VALIDATION_ERROR, "收货人电话不能为空");
+            }
+            if (StrUtil.isBlank(exchangeDTO.getReceiverAddress())) {
+                throw new BusinessException(ResponseCode.VALIDATION_ERROR, "收货地址不能为空");
+            }
+
             // 扣除积分
             pointsService.deductPoints(userId, product.getPointsRequired(),
                     org.ruikun.enums.PointsTypeEnum.EXCHANGE.getCode(),

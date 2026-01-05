@@ -16,6 +16,11 @@
         <span>订单管理</span>
       </el-menu-item>
 
+      <el-menu-item index="points-exchange" class="menu-item">
+        <el-icon><Coin /></el-icon>
+        <span>积分兑换管理</span>
+      </el-menu-item>
+
       <el-menu-item index="users" class="menu-item">
         <el-icon><User /></el-icon>
         <span>用户管理</span>
@@ -234,6 +239,124 @@
           />
         </el-card>
       </div>
+
+      <!-- 积分兑换订单管理页面 -->
+      <div v-if="activeMenu === 'points-exchange'" class="content-page">
+        <!-- 筛选条件 -->
+        <el-card class="search-card" shadow="hover">
+          <div class="search-form">
+            <el-input
+              v-model="exchangeSearch.exchangeNo"
+              placeholder="兑换单号"
+              class="form-item"
+              clearable
+            />
+            <el-input
+              v-model="exchangeSearch.userId"
+              placeholder="用户ID"
+              class="form-item"
+              type="number"
+              clearable
+            />
+            <el-input
+              v-model="exchangeSearch.productName"
+              placeholder="商品名称"
+              class="form-item"
+              clearable
+            />
+            <el-select
+              v-model="exchangeSearch.status"
+              placeholder="兑换状态"
+              class="form-item"
+              clearable
+            >
+              <el-option label="待发货" :value="0" />
+              <el-option label="已发货" :value="1" />
+              <el-option label="已完成" :value="2" />
+            </el-select>
+            <el-button type="primary" @click="loadExchanges(1)">查询</el-button>
+            <el-button @click="resetExchangeSearch">重置</el-button>
+          </div>
+        </el-card>
+
+        <!-- 兑换列表 -->
+        <el-card class="order-list-card" shadow="hover">
+          <div class="card-header">
+            <span class="card-title">兑换列表</span>
+            <span class="total-count">共 {{ exchangeTotal }} 个兑换</span>
+          </div>
+
+          <el-table
+            :data="exchanges"
+            stripe
+            style="width: 100%"
+            v-loading="exchangeLoading"
+          >
+            <el-table-column prop="id" label="兑换ID" width="80" />
+            <el-table-column prop="exchangeNo" label="兑换单号" min-width="150" />
+            <el-table-column prop="username" label="用户名" width="120" />
+            <el-table-column prop="productName" label="商品名称" min-width="150" />
+            <el-table-column prop="pointsUsed" label="使用积分" width="100">
+              <template #default="{ row }">
+                <span class="points-value">{{ row.pointsUsed }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="status" label="兑换状态" width="100">
+              <template #default="{ row }">
+                <el-tag :type="getExchangeStatusType(row.status)">
+                  {{ row.statusText }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="receiverName" label="收货人" width="100" />
+            <el-table-column prop="receiverPhone" label="联系电话" width="120" />
+            <el-table-column prop="createTime" label="创建时间" width="180" />
+            <el-table-column label="操作" width="200" fixed="right">
+              <template #default="{ row }">
+                <el-button
+                  type="primary"
+                  size="small"
+                  text
+                  @click="viewExchangeDetail(row)"
+                >
+                  查看详情
+                </el-button>
+                <el-button
+                  v-if="row.status === 0"
+                  type="success"
+                  size="small"
+                  text
+                  @click="openExchangeShipDialog(row)"
+                >
+                  发货
+                </el-button>
+                <el-button
+                  v-if="row.status === 1"
+                  type="warning"
+                  size="small"
+                  text
+                  @click="completeExchange(row)"
+                >
+                  完成
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <!-- 分页 -->
+          <el-pagination
+            v-if="exchangeTotal > 0"
+            v-model:current-page="exchangeCurrentPage"
+            v-model:page-size="exchangePageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            :total="exchangeTotal"
+            layout="total, sizes, prev, pager, next, jumper"
+            @update:current-page="(page) => loadExchanges(page)"
+            @update:page-size="() => loadExchanges(1)"
+            class="pagination"
+          />
+        </el-card>
+      </div>
     </div>
 
     <!-- 订单详情对话框 -->
@@ -394,6 +517,60 @@
         <el-button @click="userDetailVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <!-- 兑换详情对话框 -->
+    <el-dialog
+      v-model="exchangeDetailVisible"
+      title="兑换详情"
+      width="700px"
+    >
+      <div v-if="selectedExchange" class="detail-content">
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="兑换单号" :span="2">{{ selectedExchange.exchangeNo }}</el-descriptions-item>
+          <el-descriptions-item label="用户ID">{{ selectedExchange.userId }}</el-descriptions-item>
+          <el-descriptions-item label="用户名">{{ selectedExchange.username }}</el-descriptions-item>
+          <el-descriptions-item label="商品名称" :span="2">{{ selectedExchange.productName }}</el-descriptions-item>
+          <el-descriptions-item label="使用积分">{{ selectedExchange.pointsUsed }}</el-descriptions-item>
+          <el-descriptions-item label="兑换状态">
+            <el-tag :type="getExchangeStatusType(selectedExchange.status)">
+              {{ selectedExchange.statusText }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="收货人">{{ selectedExchange.receiverName }}</el-descriptions-item>
+          <el-descriptions-item label="联系电话">{{ selectedExchange.receiverPhone }}</el-descriptions-item>
+          <el-descriptions-item label="收货地址" :span="2">{{ selectedExchange.receiverAddress }}</el-descriptions-item>
+          <el-descriptions-item label="备注" :span="2">{{ selectedExchange.remark || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="物流单号">{{ selectedExchange.trackingNumber || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="发货时间">{{ selectedExchange.shipTime || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="完成时间">{{ selectedExchange.completeTime || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="创建时间">{{ selectedExchange.createTime }}</el-descriptions-item>
+        </el-descriptions>
+      </div>
+      <template #footer>
+        <el-button @click="exchangeDetailVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 兑换发货对话框 -->
+    <el-dialog
+      v-model="exchangeShipDialogVisible"
+      title="发货"
+      width="500px"
+    >
+      <el-form :model="exchangeShipForm" label-width="100px">
+        <el-form-item label="物流单号">
+          <el-input
+            v-model="exchangeShipForm.trackingNumber"
+            placeholder="请输入物流单号（可选）"
+            clearable
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="exchangeShipDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmExchangeShip">确认发货</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -406,7 +583,8 @@ import {
   Setting,
   List,
   User,
-  SwitchButton
+  SwitchButton,
+  Coin
 } from '@element-plus/icons-vue'
 import axios from '@/axios'
 
@@ -417,7 +595,10 @@ const activeMenu = ref('orders')
 
 // 页面标题
 const pageTitle = computed(() => {
-  return activeMenu.value === 'orders' ? '订单管理' : '用户管理'
+  if (activeMenu.value === 'orders') return '订单管理'
+  if (activeMenu.value === 'users') return '用户管理'
+  if (activeMenu.value === 'points-exchange') return '积分兑换订单管理'
+  return '后台管理'
 })
 
 // ==================== 订单管理相关 ====================
@@ -450,6 +631,27 @@ const userSearch = ref({
 const selectedUser = ref(null)
 const userDetailVisible = ref(false)
 
+// ==================== 积分兑换订单管理相关 ====================
+const exchanges = ref([])
+const exchangeLoading = ref(false)
+const exchangeCurrentPage = ref(1)
+const exchangePageSize = ref(10)
+const exchangeTotal = ref(0)
+const exchangeSearch = ref({
+  exchangeNo: '',
+  userId: '',
+  productName: '',
+  status: ''
+})
+
+const selectedExchange = ref(null)
+const exchangeDetailVisible = ref(false)
+const exchangeShipDialogVisible = ref(false)
+const exchangeShipForm = ref({
+  exchangeId: null,
+  trackingNumber: ''
+})
+
 // ==================== 菜单方法 ====================
 const handleMenuSelect = (key) => {
   if (key === 'exit') {
@@ -460,6 +662,8 @@ const handleMenuSelect = (key) => {
       loadOrders(1)
     } else if (key === 'users' && users.value.length === 0) {
       loadUsers(1)
+    } else if (key === 'points-exchange' && exchanges.value.length === 0) {
+      loadExchanges(1)
     }
   }
 }
@@ -641,6 +845,106 @@ const getMemberLevelName = (level) => {
   return levelMap[level] || '普通会员'
 }
 
+// ==================== 积分兑换订单管理方法 ====================
+const loadExchanges = async (page = 1) => {
+  exchangeLoading.value = true
+  try {
+    const params = {
+      pageNum: page,
+      pageSize: exchangePageSize.value,
+      ...exchangeSearch.value
+    }
+    // 移除空值
+    Object.keys(params).forEach(key => {
+      if (params[key] === '') {
+        delete params[key]
+      }
+    })
+
+    const response = await axios.get('/admin/points-exchange', { params })
+    if (response.data && response.data.success) {
+      exchanges.value = response.data.data.records || []
+      exchangeTotal.value = response.data.data.total || 0
+      exchangeCurrentPage.value = page
+    }
+  } catch (err) {
+    console.error('加载兑换记录失败:', err)
+    ElMessage.error('加载兑换记录失败')
+  } finally {
+    exchangeLoading.value = false
+  }
+}
+
+const resetExchangeSearch = () => {
+  exchangeSearch.value = {
+    exchangeNo: '',
+    userId: '',
+    productName: '',
+    status: ''
+  }
+  loadExchanges(1)
+}
+
+const getExchangeStatusType = (status) => {
+  switch (status) {
+    case 0: return 'warning'
+    case 1: return 'primary'
+    case 2: return 'success'
+    default: return 'info'
+  }
+}
+
+const viewExchangeDetail = async (row) => {
+  try {
+    const response = await axios.get(`/admin/points-exchange/${row.id}`)
+    if (response.data && response.data.success) {
+      selectedExchange.value = response.data.data
+      exchangeDetailVisible.value = true
+    }
+  } catch (err) {
+    console.error('加载详情失败:', err)
+    ElMessage.error('加载详情失败')
+  }
+}
+
+const openExchangeShipDialog = (row) => {
+  exchangeShipForm.value = {
+    exchangeId: row.id,
+    trackingNumber: ''
+  }
+  exchangeShipDialogVisible.value = true
+}
+
+const confirmExchangeShip = async () => {
+  try {
+    await axios.put('/admin/points-exchange/ship', exchangeShipForm.value)
+    ElMessage.success('发货成功')
+    exchangeShipDialogVisible.value = false
+    loadExchanges(exchangeCurrentPage.value)
+  } catch (err) {
+    console.error('发货失败:', err)
+    ElMessage.error('发货失败：' + (err.response?.data?.message || err.message))
+  }
+}
+
+const completeExchange = async (row) => {
+  try {
+    await ElMessageBox.confirm('确认完成该兑换订单？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    await axios.put(`/admin/points-exchange/${row.id}/complete`)
+    ElMessage.success('订单已完成')
+    loadExchanges(exchangeCurrentPage.value)
+  } catch (err) {
+    if (err !== 'cancel') {
+      console.error('完成订单失败:', err)
+      ElMessage.error('完成订单失败')
+    }
+  }
+}
+
 // ==================== 通用方法 ====================
 const goBack = () => {
   router.go(-1)
@@ -784,6 +1088,11 @@ onMounted(() => {
   color: #909399;
 }
 
+.points-value {
+  color: #ff6a00;
+  font-weight: 600;
+}
+
 .pagination {
   display: flex;
   justify-content: flex-end;
@@ -794,6 +1103,10 @@ onMounted(() => {
 .order-detail,
 .user-detail {
   padding: 20px 0;
+}
+
+.detail-content {
+  padding: 10px 0;
 }
 
 .detail-section {

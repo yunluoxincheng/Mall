@@ -4,6 +4,7 @@
     <div class="page-header">
       <h1 class="page-title">积分兑换</h1>
       <p class="page-subtitle">用积分兑换精美礼品和优惠券</p>
+      <el-button link type="primary" @click="goToExchangeRecords" class="records-link">查看兑换记录</el-button>
     </div>
 
     <div class="exchange-container">
@@ -83,9 +84,8 @@
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
         :page-sizes="[10, 20, 50, 100]"
+        :total="total"
         layout="total, sizes, prev, pager, next, jumper"
-        @update:current-page="(page) => loadProducts(page)"
-        @update:page-size="() => loadProducts(1)"
         class="pagination"
       />
 
@@ -168,7 +168,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Coin, Document, SuccessFilled } from '@element-plus/icons-vue'
@@ -187,6 +187,15 @@ const currentPoints = ref(0)
 // 筛选条件
 const selectedType = ref('')
 const selectedSort = ref('default')
+
+// 监听分页变化
+watch(currentPage, (newPage) => {
+  loadProducts(newPage)
+})
+
+watch(pageSize, () => {
+  loadProducts(1)
+})
 
 // 兑换流程中的数据
 const exchangeDialogVisible = ref(false)
@@ -406,6 +415,11 @@ const goToPointsRecords = () => {
   router.push('/points-records')
 }
 
+// 查看兑换记录
+const goToExchangeRecords = () => {
+  router.push('/points-exchange-records')
+}
+
 // 组件挂载时加载数据
 onMounted(() => {
   const adminInfo = Cookies.get('admin_info')
@@ -442,6 +456,12 @@ onMounted(() => {
 .page-subtitle {
   font-size: 14px;
   opacity: 0.8;
+}
+
+.records-link {
+  margin-top: 10px;
+  color: white;
+  font-size: 14px;
 }
 
 .exchange-container {

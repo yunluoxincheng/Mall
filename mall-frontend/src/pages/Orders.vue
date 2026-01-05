@@ -36,15 +36,66 @@
         <el-tab-pane label="待收货" name="shipped"></el-tab-pane>
         <el-tab-pane label="已完成" name="completed"></el-tab-pane>
         <el-tab-pane label="已取消" name="cancelled"></el-tab-pane>
+        <el-tab-pane label="兑换记录" name="exchange"></el-tab-pane>
       </el-tabs>
 
       <!-- 空订单提示 -->
-      <el-empty v-if="filteredOrders.length === 0" description="暂无订单">
-        <el-button type="primary" @click="goToHome">去购物</el-button>
+      <el-empty v-if="activeTab === 'exchange' ? exchangeRecords.length === 0 : filteredOrders.length === 0" :description="activeTab === 'exchange' ? '暂无兑换记录' : '暂无订单'">
+        <el-button type="primary" @click="activeTab === 'exchange' ? goToExchange() : goToHome()">
+          {{ activeTab === 'exchange' ? '去兑换' : '去购物' }}
+        </el-button>
       </el-empty>
 
+      <!-- 兑换记录列表 -->
+      <div v-if="activeTab === 'exchange' && exchangeRecords.length > 0" class="orders-list">
+        <div v-for="record in exchangeRecords" :key="record.id" class="order-card">
+          <!-- 订单头部 -->
+          <div class="order-header">
+            <div class="order-info">
+              <span class="order-no">兑换单号: {{ record.exchangeNo }}</span>
+              <span class="order-time">{{ formatDate(record.createTime) }}</span>
+            </div>
+            <el-tag :type="getExchangeStatusType(record.status)" size="large">
+              {{ record.statusText }}
+            </el-tag>
+          </div>
+
+          <!-- 兑换商品信息 -->
+          <div class="order-items">
+            <div class="order-item">
+              <el-image
+                :src="record.productImage || '/default-product.jpg'"
+                fit="cover"
+                class="item-image"
+              >
+                <template #error>
+                  <div class="image-error">
+                    <el-icon><PictureFilled /></el-icon>
+                  </div>
+                </template>
+              </el-image>
+              <div class="item-info">
+                <h4>{{ record.productName }}</h4>
+                <p class="item-spec">使用积分: <span class="points-value">{{ record.pointsUsed }}</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 收货信息（实物商品） -->
+          <div v-if="record.receiverName" class="order-shipping">
+            <div class="shipping-info">
+              <span>收货人: {{ record.receiverName }}</span>
+              <span>联系电话: {{ record.receiverPhone }}</span>
+            </div>
+            <div class="shipping-address">
+              收货地址: {{ record.receiverAddress }}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 订单列表 -->
-      <div v-else class="orders-list">
+      <div v-else-if="activeTab !== 'exchange' && filteredOrders.length > 0" class="orders-list">
         <div v-for="order in filteredOrders" :key="order.id" class="order-card">
           <!-- 订单头部 -->
           <div class="order-header">
@@ -282,7 +333,8 @@ import {
   cancelOrder as cancelOrderApi,
   payOrder as payOrderApi,
   confirmOrder as confirmOrderApi,
-  deleteOrder as deleteOrderApi
+  deleteOrder as deleteOrderApi,
+  getPointsExchangeRecords
 } from '@/api/manager'
 import { 
   ShoppingBag, 
@@ -304,6 +356,32 @@ const currentOrder = ref(null)
 
 // 订单数据
 const orders = ref([])
+
+// 兑换记录数据
+const exchangeRecords = ref([])
+
+// Load exchange records data
+const loadExchangeRecords = async () => {
+  const adminInfo = Cookies.get('admin_info')
+  if (!adminInfo) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
+  loading.value = true
+  try {
+    const response = await getPointsExchangeRecords(1, 100)
+    if (response.data && response.data.success) {
+      exchangeRecords.value = response.data.data.records || []
+    }
+  } catch (err) {
+    console.error('Failed to fetch exchange records:', err)
+    ElMessage.error('获取兑换记录失败')
+  } finally {
+    loading.value = false
+  }
+}
 
 // Load order data
 const loadOrderData = async () => {
@@ -416,6 +494,9 @@ const getStatusType = (status) => {
 // 标签切换
 const handleTabChange = (tab) => {
   console.log('切换标签:', tab)
+  if (tab === 'exchange' && exchangeRecords.value.length === 0) {
+    loadExchangeRecords()
+  }
 }
 
 // 查看订单详情
@@ -573,6 +654,28 @@ const handleMenuSelect = (key) => {
 // 跳转到首页
 const goToHome = () => {
   router.push('/')
+}
+
+// 跳转到积分兑换页面
+const goToExchange = () => {
+  router.push('/points-exchange')
+}
+
+// 格式化日期
+const formatDate = (date) => {
+  if (!date) return '-'
+  const d = new Date(date)
+  return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+// 获取兑换状态标签类型
+const getExchangeStatusType = (status) => {
+  switch (status) {
+    case 0: return 'warning'  // 待发货
+    case 1: return 'primary'  // 已发货
+    case 2: return 'success'  // 已完成
+    default: return 'info'
+  }
 }
 
 // 组件挂载时加载数据
@@ -1035,5 +1138,30 @@ onMounted(() => {
   color: #f56c6c;
   font-size: 22px;
   font-weight: bold;
+}
+
+/* 兑换记录样式 */
+.points-value {
+  color: #ff6a00;
+  font-weight: 600;
+}
+
+.order-shipping {
+  padding: 15px 20px;
+  background-color: #f8f9fa;
+  border-top: 1px solid #ebeef5;
+}
+
+.shipping-info {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.shipping-address {
+  font-size: 14px;
+  color: #606266;
 }
 </style>

@@ -140,3 +140,17 @@ All endpoints return `Result<T>` with fields: `success`, `code`, `message`, `tim
 - Pages in `src/pages/` - admin pages in `src/pages/admin/`
 - Components in `src/components/`
 - Route paths use kebab-case, components use PascalCase
+
+## Development Guidelines
+
+### API Documentation
+**IMPORTANT**: Whenever you create a new Controller or add new API endpoints, you MUST update the API documentation at `mall-backend/docs/API.md`.
+
+The API documentation should include:
+- Endpoint path and HTTP method
+- Required permissions (e.g.,管理员/公开/需要登录)
+- Request parameters (path, query, body)
+- Request/response examples with JSON
+- Field descriptions and types
+
+API documentation format follows the existing structure in `API.md`.

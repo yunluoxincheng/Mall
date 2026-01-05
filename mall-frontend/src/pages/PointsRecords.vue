@@ -106,8 +106,6 @@
           :page-sizes="[10, 20, 50, 100]"
           :total="total"
           layout="total, sizes, prev, pager, next, jumper"
-          @update:current-page="(page) => loadRecords(page)"
-          @update:page-size="() => loadRecords(1)"
           class="pagination"
         />
       </el-card>
@@ -116,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Coin, Plus, Minus } from '@element-plus/icons-vue'
@@ -133,6 +131,15 @@ const total = ref(0)
 const currentPoints = ref(0)
 const monthEarned = ref(0)
 const monthSpent = ref(0)
+
+// 监听分页变化
+watch(currentPage, (newPage) => {
+  loadRecords(newPage)
+})
+
+watch(pageSize, () => {
+  loadRecords(1)
+})
 
 // 筛选条件
 const selectedType = ref('')
