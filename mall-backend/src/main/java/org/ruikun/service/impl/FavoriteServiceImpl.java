@@ -37,10 +37,11 @@ public class FavoriteServiceImpl implements IFavoriteService {
             throw new BusinessException(ResponseCode.PRODUCT_NOT_FOUND, "商品不存在");
         }
 
-        // 检查是否已收藏
+        // 检查是否已收藏（只检查未删除的记录）
         LambdaQueryWrapper<Favorite> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Favorite::getUserId, userId)
-               .eq(Favorite::getProductId, productId);
+               .eq(Favorite::getProductId, productId)
+               .eq(Favorite::getDeleted, 0);
         if (favoriteMapper.selectCount(wrapper) > 0) {
             throw new BusinessException(ResponseCode.PRODUCT_ALREADY_FAVORITED, "已收藏该商品");
         }
@@ -49,26 +50,32 @@ public class FavoriteServiceImpl implements IFavoriteService {
         Favorite favorite = new Favorite();
         favorite.setUserId(userId);
         favorite.setProductId(productId);
-        favorite.setProductName(product.getName());
-        favorite.setProductImage(product.getImage());
-        favorite.setProductPrice(product.getPrice().toString());
         favoriteMapper.insert(favorite);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void removeFavorite(Long userId, Long productId) {
-        LambdaQueryWrapper<Favorite> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Favorite::getUserId, userId)
-               .eq(Favorite::getProductId, productId);
-        favoriteMapper.delete(wrapper);
+        // 先查找未删除的收藏记录
+        LambdaQueryWrapper<Favorite> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Favorite::getUserId, userId)
+                    .eq(Favorite::getProductId, productId)
+                    .eq(Favorite::getDeleted, 0)
+                    .last("LIMIT 1");
+        Favorite favorite = favoriteMapper.selectOne(queryWrapper);
+
+        if (favorite != null) {
+            // 使用物理删除该记录，避免与已删除的记录产生唯一索引冲突
+            favoriteMapper.physicalDelete(favorite.getId());
+        }
     }
 
     @Override
     public boolean isFavorited(Long userId, Long productId) {
         LambdaQueryWrapper<Favorite> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Favorite::getUserId, userId)
-               .eq(Favorite::getProductId, productId);
+               .eq(Favorite::getProductId, productId)
+               .eq(Favorite::getDeleted, 0);
         return favoriteMapper.selectCount(wrapper) > 0;
     }
 
@@ -77,6 +84,7 @@ public class FavoriteServiceImpl implements IFavoriteService {
         Page<Favorite> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Favorite> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Favorite::getUserId, userId)
+               .eq(Favorite::getDeleted, 0)  // 只查询未删除的记录
                .orderByDesc(Favorite::getCreateTime);
 
         Page<Favorite> favoritePage = favoriteMapper.selectPage(page, wrapper);
@@ -89,6 +97,9 @@ public class FavoriteServiceImpl implements IFavoriteService {
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
         voPage.setRecords(voList);
+
+        // 确保 total 被正确设置
+        voPage.setTotal(favoritePage.getTotal());
 
         return voPage;
     }

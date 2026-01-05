@@ -136,3 +136,50 @@ export function getAvailableCoupons(amount) {
 export function calculateCouponDiscount(userCouponId, amount) {
     return axios.post('/coupon/calculate', { userCouponId, amount })
 }
+
+// 评论模块 API
+export function getCommentsByProductId(productId, pageNum = 1, pageSize = 10) {
+    return axios.get(`/comment/product/${productId}`, { params: { pageNum, pageSize } })
+}
+
+export function createComment(data) {
+    return axios.post('/comment/create', data)
+}
+
+export function deleteComment(commentId) {
+    return axios.delete(`/comment/${commentId}`)
+}
+
+// 收藏模块 API
+export function addFavorite(productId) {
+    return axios.post(`/favorite/add/${productId}`)
+}
+
+export function removeFavorite(productId) {
+    return axios.delete(`/favorite/remove/${productId}`)
+}
+
+export function toggleFavorite(productId) {
+    return axios.post(`/favorite/toggle/${productId}`)
+}
+
+export function isFavorited(productId) {
+    return axios.get(`/favorite/check/${productId}`)
+}
+
+export function getFavorites(pageNum = 1, pageSize = 10) {
+    return axios.get('/favorite/page', { params: { pageNum, pageSize } })
+}
+
+// 签到模块 API
+export function signIn() {
+    return axios.post('/signin/do')
+}
+
+export function getSignInStatus() {
+    return axios.get('/signin/status')
+}
+
+export function getContinuousDays() {
+    return axios.get('/signin/continuous')
+}

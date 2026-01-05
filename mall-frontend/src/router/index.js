@@ -15,6 +15,7 @@ import PointsRecords from "@/pages/PointsRecords.vue"
 import PointsExchange from "@/pages/PointsExchange.vue"
 import SearchResults from "@/pages/SearchResults.vue"
 import CouponCenter from "@/pages/CouponCenter.vue"
+import Favorites from "@/pages/Favorites.vue"
 import OrderManagement from "@/pages/admin/OrderManagement.vue"
 import AdminDashboard from "@/pages/admin/AdminDashboard.vue"
 
@@ -114,6 +115,12 @@ const routes = [
         name: "coupon-center",
         component: CouponCenter,
         meta: { title: "优惠券中心" }
+    },
+    {
+        path: "/favorites",
+        name: "favorites",
+        component: Favorites,
+        meta: { title: "我的收藏" }
     },
     {
         path: "/admin/dashboard",

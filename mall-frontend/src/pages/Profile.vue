@@ -65,6 +65,37 @@
       </div>
     </el-card>
 
+    <!-- 每日签到模块 -->
+    <el-card v-if="userInfo.userId" class="signin-card" shadow="hover">
+      <template #header>
+        <div class="card-header">
+          <span class="card-title">
+            <el-icon><Calendar /></el-icon>
+            每日签到
+          </span>
+        </div>
+      </template>
+      <div class="signin-content">
+        <div class="signin-info">
+          <div class="continuous-days">
+            <el-icon class="fire-icon"><Promotion /></el-icon>
+            <span>已连续签到 <strong>{{ continuousDays }}</strong> 天</span>
+          </div>
+          <div class="signin-tips">每日签到可获得积分奖励</div>
+        </div>
+        <el-button
+          :type="hasSignedToday ? 'info' : 'primary'"
+          :disabled="hasSignedToday || signing"
+          :loading="signing"
+          @click="handleSignIn"
+          class="signin-btn"
+          size="large"
+        >
+          {{ hasSignedToday ? '已签到' : '立即签到' }}
+        </el-button>
+      </div>
+    </el-card>
+
     <!-- 我的订单模块 -->
     <el-card class="order-card" shadow="hover">
       <template #header>
@@ -200,11 +231,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Cookies from 'js-cookie'
-import { getOrderPage, getCartList, getUserInfo } from '@/api/manager'
+import { getOrderPage, getCartList, getUserInfo, signIn, getSignInStatus, getContinuousDays as getContinuousDaysApi, getFavorites } from '@/api/manager'
+import { useFavoriteEvents } from '@/utils/favoriteEvents'
 import {
   UserFilled,
   Medal,
@@ -225,10 +257,20 @@ import {
   Clock,
   Setting,
   Management,
-  Present
+  Present,
+  Calendar,
+  Promotion
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
+const route = useRoute()
+
+// 监听路由变化，当返回个人中心页面时重新加载收藏数量
+watch(() => route.path, (newPath) => {
+  if (newPath === '/profile') {
+    loadFavoriteCount()
+  }
+})
 
 // 用户信息
 const userInfo = ref({
@@ -294,6 +336,71 @@ const orderCount = ref({
 const favoriteCount = ref(0)
 const followedShopsCount = ref(0)
 
+// 签到相关
+const hasSignedToday = ref(false)
+const continuousDays = ref(0)
+const signing = ref(false)
+
+// 加载签到状态
+const loadSignInStatus = async () => {
+  const adminInfo = Cookies.get('admin_info')
+  if (!adminInfo) return
+
+  try {
+    const [statusRes, daysRes] = await Promise.all([
+      getSignInStatus(),
+      getContinuousDaysApi()
+    ])
+
+    if (statusRes.data?.success) {
+      hasSignedToday.value = statusRes.data.data || false
+    }
+
+    if (daysRes.data?.success) {
+      continuousDays.value = daysRes.data.data || 0
+    }
+  } catch (err) {
+    console.error('获取签到状态失败:', err)
+  }
+}
+
+// 签到处理
+const handleSignIn = async () => {
+  if (!userInfo.value.userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
+  signing.value = true
+  try {
+    const response = await signIn()
+    if (response.data && response.data.success) {
+      const data = response.data.data
+      ElMessage.success({
+        message: `签到成功！获得 ${data.pointsEarned || 10} 积分`,
+        duration: 2000
+      })
+      hasSignedToday.value = true
+      continuousDays.value = data.continuousDays || continuousDays.value + 1
+      // 更新用户积分
+      userInfo.value.points = (userInfo.value.points || 0) + (data.pointsEarned || 10)
+    } else {
+      ElMessage.error(response.data?.message || '签到失败')
+    }
+  } catch (err) {
+    console.error('签到失败:', err)
+    if (err.response?.status === 401) {
+      ElMessage.warning('登录已过期，请重新登录')
+      router.push('/login')
+    } else {
+      ElMessage.error('签到失败: ' + (err.response?.data?.message || err.message))
+    }
+  } finally {
+    signing.value = false
+  }
+}
+
 // 加载订单数据并统计各状态数量
 const loadOrderCount = async () => {
   const adminInfo = Cookies.get('admin_info')
@@ -318,27 +425,65 @@ const loadOrderCount = async () => {
   }
 }
 
-// 加载购物车数据统计收藏数量
-const loadCartCount = async () => {
+// 加载收藏数量
+const loadFavoriteCount = async () => {
   const adminInfo = Cookies.get('admin_info')
   if (!adminInfo) return
 
   try {
-    const response = await getCartList()
+    const response = await getFavorites(1, 1) // 只需要获取总数
     if (response.data && response.data.success) {
-      const cartItems = response.data.data || []
-      favoriteCount.value = cartItems.length
+      const newCount = response.data.data.total || 0
+      favoriteCount.value = newCount
     }
   } catch (err) {
-    console.error('加载购物车数据失败:', err)
+    console.error('加载收藏数量失败:', err)
   }
+}
+
+// 防抖版本的加载收藏数量
+let favoriteCountDebounceTimer = null
+const debouncedLoadFavoriteCount = () => {
+  if (favoriteCountDebounceTimer) {
+    clearTimeout(favoriteCountDebounceTimer)
+  }
+  favoriteCountDebounceTimer = setTimeout(() => {
+    loadFavoriteCount()
+  }, 300) // 300ms 防抖延迟
 }
 
 // 组件加载时读取用户信息
 onMounted(() => {
   loadUserInfo()
   loadOrderCount()
-  loadCartCount()
+  loadFavoriteCount()
+  loadSignInStatus()
+
+  // 设置事件监听 - 监听收藏变化
+  const { cleanup } = useFavoriteEvents(
+    // 当添加收藏时，使用防抖更新数量
+    () => {
+      debouncedLoadFavoriteCount()
+    },
+    // 当移除收藏时，使用防抖更新数量
+    () => {
+      debouncedLoadFavoriteCount()
+    }
+  )
+
+  // 保存清理函数以便在卸载时使用
+  window._favoriteEventsCleanup = cleanup
+})
+
+// 组件卸载时清理事件监听
+onUnmounted(() => {
+  if (window._favoriteEventsCleanup) {
+    window._favoriteEventsCleanup()
+    delete window._favoriteEventsCleanup
+  }
+  if (favoriteCountDebounceTimer) {
+    clearTimeout(favoriteCountDebounceTimer)
+  }
 })
 
 // 跳转到用户详情
@@ -436,8 +581,7 @@ const goToExpress = () => {
 
 // 跳转到收藏页面
 const goToFavorites = () => {
-  ElMessage.info('跳转到收藏页面')
-  // router.push('/favorites')
+  router.push('/favorites')
 }
 
 // 跳转到关注店铺页面
@@ -692,6 +836,51 @@ const goToAdminPanel = () => {
 .status-label {
   font-size: 14px;
   color: #606266;
+}
+
+/* 签到卡片 */
+.signin-card {
+  margin-bottom: 20px;
+  border-radius: 12px;
+}
+
+.signin-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.signin-info {
+  flex: 1;
+}
+
+.continuous-days {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: #303133;
+  margin-bottom: 8px;
+}
+
+.continuous-days .fire-icon {
+  color: #ff6a00;
+  font-size: 20px;
+}
+
+.continuous-days strong {
+  color: #ff6a00;
+  font-size: 20px;
+}
+
+.signin-tips {
+  font-size: 12px;
+  color: #909399;
+}
+
+.signin-btn {
+  min-width: 120px;
 }
 
 /* 功能模块 */

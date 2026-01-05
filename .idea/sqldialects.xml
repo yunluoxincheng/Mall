@@ -4,5 +4,6 @@
     <file url="file://$PROJECT_DIR$/.idea/queries/Query.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/.idea/queries/Query_1.sql" dialect="Redis" />
     <file url="file://$PROJECT_DIR$/.idea/queries/Query_2.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V5__Add_coupon_tables.sql" dialect="MySQL" />
   </component>
 </project>

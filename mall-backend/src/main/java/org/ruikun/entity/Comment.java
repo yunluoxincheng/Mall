@@ -49,16 +49,6 @@ public class Comment {
      */
     private String reply;
 
-    /**
-     * 回复时间
-     */
-    private LocalDateTime replyTime;
-
-    /**
-     * 是否显示 0-隐藏 1-显示
-     */
-    private Integer showStatus;
-
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

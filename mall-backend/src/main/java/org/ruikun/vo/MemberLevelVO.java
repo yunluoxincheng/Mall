@@ -58,4 +58,24 @@ public class MemberLevelVO {
      * 是否为当前用户的等级
      */
     private Boolean isCurrentLevel;
+
+    /**
+     * 当前用户经验值（与积分相同，用于前端显示）
+     */
+    private Integer experience;
+
+    /**
+     * 当前等级最小经验值
+     */
+    private Integer minExperience;
+
+    /**
+     * 当前等级最大经验值
+     */
+    private Integer maxExperience;
+
+    /**
+     * 距离下一等级所需经验值（与积分相同）
+     */
+    private Integer experienceToNextLevel;
 }

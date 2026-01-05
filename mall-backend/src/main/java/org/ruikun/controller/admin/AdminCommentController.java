@@ -50,9 +50,6 @@ public class AdminCommentController {
         if (queryDTO.getUserId() != null) {
             wrapper.eq(Comment::getUserId, queryDTO.getUserId());
         }
-        if (queryDTO.getShowStatus() != null) {
-            wrapper.eq(Comment::getShowStatus, queryDTO.getShowStatus());
-        }
         if (queryDTO.getRating() != null) {
             wrapper.eq(Comment::getRating, queryDTO.getRating());
         }
@@ -141,11 +138,7 @@ public class AdminCommentController {
             return Result.error(ResponseCode.COMMENT_NOT_FOUND);
         }
 
-        Comment update = new Comment();
-        update.setId(id);
-        update.setShowStatus(1);
-        commentMapper.updateById(update);
-
+        // 评论默认显示，无需审核
         return Result.success("审核通过");
     }
 
@@ -159,10 +152,8 @@ public class AdminCommentController {
             return Result.error(ResponseCode.COMMENT_NOT_FOUND);
         }
 
-        Comment update = new Comment();
-        update.setId(id);
-        update.setShowStatus(0);
-        commentMapper.updateById(update);
+        // 删除评论（拒绝审核等同于删除）
+        commentMapper.deleteById(id);
 
         return Result.success("审核拒绝");
     }
@@ -185,7 +176,6 @@ public class AdminCommentController {
         Comment update = new Comment();
         update.setId(id);
         update.setReply(reply);
-        update.setReplyTime(LocalDateTime.now());
         commentMapper.updateById(update);
 
         return Result.success("回复成功");

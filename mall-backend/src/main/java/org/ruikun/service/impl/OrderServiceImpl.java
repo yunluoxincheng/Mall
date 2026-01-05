@@ -37,19 +37,64 @@ public class OrderServiceImpl implements IOrderService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String createOrder(Long userId, OrderCreateDTO orderCreateDTO) {
-        List<Cart> cartItems = cartMapper.selectList(
-                new LambdaQueryWrapper<Cart>()
-                        .eq(Cart::getUserId, userId)
-                        .in(Cart::getId, orderCreateDTO.getCartIds())
-                        .eq(Cart::getSelected, true)
-        );
+        // 判断是购物车结算还是直接购买
+        boolean isBuyNow = orderCreateDTO.getProducts() != null && !orderCreateDTO.getProducts().isEmpty();
 
-        if (cartItems.isEmpty()) {
-            throw new BusinessException(ResponseCode.CART_ITEM_EMPTY, "请选择要购买的商品");
+        List<OrderItemInfo> orderItems;
+
+        if (isBuyNow) {
+            // 直接购买模式
+            orderItems = orderCreateDTO.getProducts().stream()
+                    .map(dto -> {
+                        Product product = productMapper.selectById(dto.getProductId());
+                        if (product == null || product.getStatus() != 1) {
+                            throw new BusinessException(ResponseCode.PRODUCT_SHELF_EMPTY,
+                                    "商品不存在或已下架: " + dto.getProductId());
+                        }
+                        if (product.getStock() < dto.getQuantity()) {
+                            throw new BusinessException(ResponseCode.PRODUCT_OUT_OF_STOCK,
+                                    "商品库存不足: " + product.getName());
+                        }
+
+                        OrderItemInfo item = new OrderItemInfo();
+                        item.productId = product.getId();
+                        item.productName = product.getName();
+                        item.productImage = product.getImage();
+                        item.productPrice = product.getPrice();
+                        item.quantity = dto.getQuantity();
+                        item.totalPrice = product.getPrice().multiply(new BigDecimal(dto.getQuantity()));
+                        return item;
+                    })
+                    .collect(Collectors.toList());
+        } else {
+            // 购物车结算模式
+            List<Cart> cartItems = cartMapper.selectList(
+                    new LambdaQueryWrapper<Cart>()
+                            .eq(Cart::getUserId, userId)
+                            .in(Cart::getId, orderCreateDTO.getCartIds())
+                            .eq(Cart::getSelected, true)
+            );
+
+            if (cartItems.isEmpty()) {
+                throw new BusinessException(ResponseCode.CART_ITEM_EMPTY, "请选择要购买的商品");
+            }
+
+            orderItems = cartItems.stream()
+                    .map(cart -> {
+                        OrderItemInfo item = new OrderItemInfo();
+                        item.productId = cart.getProductId();
+                        item.productName = cart.getProductName();
+                        item.productImage = cart.getProductImage();
+                        item.productPrice = cart.getProductPrice();
+                        item.quantity = cart.getQuantity();
+                        item.totalPrice = cart.getTotalPrice();
+                        return item;
+                    })
+                    .collect(Collectors.toList());
         }
 
-        BigDecimal totalAmount = cartItems.stream()
-                .map(Cart::getTotalPrice)
+        BigDecimal totalAmount = orderItems.stream()
+                .map(item -> item.totalPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // 先应用会员折扣
@@ -75,29 +120,30 @@ public class OrderServiceImpl implements IOrderService {
         order.setTotalAmount(totalAmount);
         order.setPayAmount(payAmount);
         order.setStatus(0);
-        order.setUserCouponId(userCouponId);
-        order.setCouponDiscount(couponDiscount);
         order.setReceiverName(orderCreateDTO.getReceiverName());
         order.setReceiverPhone(orderCreateDTO.getReceiverPhone());
         order.setReceiverAddress(orderCreateDTO.getReceiverAddress());
         order.setRemark(orderCreateDTO.getRemark());
         orderMapper.insert(order);
 
-        for (Cart cartItem : cartItems) {
+        for (OrderItemInfo item : orderItems) {
             OrderItem orderItem = new OrderItem();
             orderItem.setOrderId(order.getId());
-            orderItem.setProductId(cartItem.getProductId());
-            orderItem.setProductName(cartItem.getProductName());
-            orderItem.setProductImage(cartItem.getProductImage());
-            orderItem.setProductPrice(cartItem.getProductPrice());
-            orderItem.setQuantity(cartItem.getQuantity());
-            orderItem.setTotalPrice(cartItem.getTotalPrice());
+            orderItem.setProductId(item.productId);
+            orderItem.setProductName(item.productName);
+            orderItem.setProductImage(item.productImage);
+            orderItem.setProductPrice(item.productPrice);
+            orderItem.setQuantity(item.quantity);
+            orderItem.setTotalPrice(item.totalPrice);
             orderItemMapper.insert(orderItem);
 
-            productMapper.decreaseStock(cartItem.getProductId(), cartItem.getQuantity());
+            productMapper.decreaseStock(item.productId, item.quantity);
         }
 
-        cartMapper.deleteBatchIds(orderCreateDTO.getCartIds());
+        // 如果是购物车结算，删除购物车项
+        if (!isBuyNow && orderCreateDTO.getCartIds() != null) {
+            cartMapper.deleteBatchIds(orderCreateDTO.getCartIds());
+        }
 
         return order.getOrderNo();
     }
@@ -239,5 +285,17 @@ public class OrderServiceImpl implements IOrderService {
             case 4: return "已取消";
             default: return "未知状态";
         }
+    }
+
+    /**
+     * 订单项信息（内部类，用于统一处理购物车和直接购买的商品）
+     */
+    private static class OrderItemInfo {
+        Long productId;
+        String productName;
+        String productImage;
+        java.math.BigDecimal productPrice;
+        Integer quantity;
+        java.math.BigDecimal totalPrice;
     }
 }

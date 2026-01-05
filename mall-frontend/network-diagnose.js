@@ -8,7 +8,7 @@ function diagnoseNetwork() {
   console.log('1. 检查Vite代理配置:');
   console.log('   - 当前URL:', window.location.href);
   console.log('   - 开发服务器端口: 5173');
-  console.log('   - 代理目标: http://localhost:3000/');
+  console.log('   - 代理目标: http://localhost:8080/');
   
   // 测试API端点
   console.log('\n2. 测试API端点:');

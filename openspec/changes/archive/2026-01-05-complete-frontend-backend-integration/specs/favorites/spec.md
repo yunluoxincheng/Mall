@@ -8,7 +8,7 @@
 
 ### Requirement: Add to Favorites
 
-用户应能将商品添加到收藏夹。
+Users SHALL be able to add products to their favorites list.
 
 #### Scenario: 用户收藏商品
 
@@ -23,7 +23,7 @@
 
 ### Requirement: Remove from Favorites
 
-用户应能取消收藏商品。
+Users SHALL be able to remove products from their favorites list.
 
 #### Scenario: 用户取消收藏
 
@@ -38,7 +38,7 @@
 
 ### Requirement: View Favorites List
 
-用户应能查看所有收藏的商品。
+The system SHALL allow users to view all their favorited products.
 
 #### Scenario: 用户访问收藏页面
 
@@ -57,7 +57,7 @@
 
 ### Requirement: Check Favorite Status
 
-商品详情页应显示当前商品是否已被收藏。
+The system SHALL indicate whether a product is in the user's favorites list.
 
 #### Scenario: 加载商品详情时检查收藏状态
 

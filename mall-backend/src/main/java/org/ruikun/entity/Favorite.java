@@ -24,21 +24,6 @@ public class Favorite {
      */
     private Long productId;
 
-    /**
-     * 商品名称（冗余字段，方便查询）
-     */
-    private String productName;
-
-    /**
-     * 商品图片（冗余字段，方便展示）
-     */
-    private String productImage;
-
-    /**
-     * 商品价格（冗余字段，方便展示）
-     */
-    private String productPrice;
-
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

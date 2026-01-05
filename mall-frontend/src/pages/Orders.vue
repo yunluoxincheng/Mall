@@ -310,7 +310,7 @@ const loadOrderData = async () => {
   // Check login status
   const adminInfo = Cookies.get('admin_info')
   if (!adminInfo) {
-    ElMessage.warning('Please login first')
+    ElMessage.warning('请先登录')
     router.push('/login')
     return
   }
@@ -354,15 +354,15 @@ const loadOrderData = async () => {
         return mappedOrder
       })
     } else {
-      ElMessage.error('Failed to fetch order list')
+      ElMessage.error('获取订单列表失败')
     }
   } catch (err) {
     console.error('Failed to fetch orders:', err)
     if (err.response?.status === 401) {
-      ElMessage.warning('Login expired, please login again')
+      ElMessage.warning('登录已过期，请重新登录')
       router.push('/login')
     } else {
-      ElMessage.error('Failed to fetch orders: ' + (err.response?.data?.message || err.message))
+      ElMessage.error('获取订单失败：' + (err.response?.data?.message || err.message))
     }
   } finally {
     loading.value = false
@@ -427,24 +427,24 @@ const viewOrderDetail = (order) => {
 // Pay order
 const handlePay = (order) => {
   ElMessageBox.confirm(
-    `Confirm payment for order ${order.orderNo}, amount ¥${order.totalAmount}?`,
-    'Confirm payment',
+    `确认支付订单 ${order.orderNo}，金额 ¥${order.totalAmount}？`,
+    '确认支付',
     {
-      confirmButtonText: 'Confirm payment',
-      cancelButtonText: 'Cancel',
+      confirmButtonText: '确认支付',
+      cancelButtonText: '取消',
       type: 'warning',
     }
   ).then(async () => {
     try {
       await payOrderApi(order.id, 'online')
       order.status = 'paid' // Backend sets status to 1 (paid, waiting for admin to ship)
-      ElMessage.success('Payment successful!')
+      ElMessage.success('支付成功！')
     } catch (err) {
       console.error('Payment failed:', err)
-      ElMessage.error('Payment failed')
+      ElMessage.error('支付失败')
     }
   }).catch(() => {
-    // Cancel payment
+    // 取消支付
   })
 }
 

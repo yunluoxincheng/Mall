@@ -1,20 +1,17 @@
-# Capability Spec: Product Comments
+# comments Specification
 
-## Overview
-
-商品详情页的评论功能需要对接真实后端 API，替换现有的模拟数据实现。
-
-## ADDED Requirements
-
+## Purpose
+TBD - created by archiving change complete-frontend-backend-integration. Update Purpose after archive.
+## Requirements
 ### Requirement: Display Product Comments
 
-用户在商品详情页应能查看该商品的所有评论。
+The system SHALL display all comments for a product when the user views the product detail page.
 
 #### Scenario: 用户查看商品评论
 
 **Given** 用户访问商品详情页 (`/product/:id`)
 **When** 页面加载完成
-**Then** 应显示该商品的所有评论，包括：
+**Then** the system SHALL display 该商品的所有评论，包括：
 - 评论内容
 - 评论者昵称
 - 评论者头像
@@ -26,7 +23,7 @@
 
 ### Requirement: Submit Product Comment
 
-登录用户应能对已购买的商品发表评论。
+Logged-in users MUST be able to submit comments for products they have purchased.
 
 #### Scenario: 用户提交商品评论
 
@@ -49,7 +46,7 @@
 
 ### Requirement: Delete Own Comment
 
-用户应能删除自己发表的评论。
+Users MUST be able to delete their own submitted comments.
 
 #### Scenario: 用户删除自己的评论
 
@@ -62,33 +59,3 @@
 - 显示"删除成功"提示
 - 从评论列表中移除该评论
 
-## API Specifications
-
-### Get Comments by Product ID
-```
-GET /api/comment/product/{productId}?pageNum=1&pageSize=10
-```
-
-### Create Comment
-```
-POST /api/comment/create
-Content-Type: application/json
-
-{
-  "productId": 1,
-  "content": "商品很好",
-  "rating": 5
-}
-```
-
-### Delete Comment
-```
-DELETE /api/comment/{commentId}
-```
-
-## UI Changes
-
-### ProductDetail.vue
-- 移除模拟数据 `loadComments()` 函数
-- 添加 API 调用逻辑
-- 添加加载状态和错误处理

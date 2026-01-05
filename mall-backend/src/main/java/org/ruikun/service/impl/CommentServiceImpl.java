@@ -80,7 +80,6 @@ public class CommentServiceImpl implements ICommentService {
         comment.setContent(commentDTO.getContent());
         comment.setRating(commentDTO.getRating());
         comment.setImages(commentDTO.getImages());
-        comment.setShowStatus(1);
         commentMapper.insert(comment);
 
         // 增加积分
@@ -94,7 +93,6 @@ public class CommentServiceImpl implements ICommentService {
         Page<Comment> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Comment::getProductId, productId)
-               .eq(Comment::getShowStatus, 1)
                .orderByDesc(Comment::getCreateTime);
 
         Page<Comment> commentPage = commentMapper.selectPage(page, wrapper);
@@ -147,16 +145,14 @@ public class CommentServiceImpl implements ICommentService {
     @Override
     public Long getCommentCount(Long productId) {
         LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Comment::getProductId, productId)
-               .eq(Comment::getShowStatus, 1);
+        wrapper.eq(Comment::getProductId, productId);
         return commentMapper.selectCount(wrapper);
     }
 
     @Override
     public Double getAverageRating(Long productId) {
         LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Comment::getProductId, productId)
-               .eq(Comment::getShowStatus, 1);
+        wrapper.eq(Comment::getProductId, productId);
         List<Comment> comments = commentMapper.selectList(wrapper);
 
         if (comments.isEmpty()) {

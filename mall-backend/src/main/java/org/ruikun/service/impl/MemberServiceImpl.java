@@ -46,13 +46,14 @@ public class MemberServiceImpl implements IMemberService {
 
     @Override
     public MemberLevel getMemberLevelByPoints(Integer points) {
-        if (points == null) {
-            points = 0;
-        }
+        final int actualPoints = points == null ? 0 : points;
 
         LambdaQueryWrapper<MemberLevel> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(MemberLevel::getStatus, 1)
-               .le(MemberLevel::getMinPoints, points)
+               .le(MemberLevel::getMinPoints, actualPoints)
+               .and(w -> w.isNull(MemberLevel::getMaxPoints)
+                       .or()
+                       .ge(MemberLevel::getMaxPoints, actualPoints))
                .orderByDesc(MemberLevel::getMinPoints)
                .last("LIMIT 1");
 
@@ -105,6 +106,12 @@ public class MemberServiceImpl implements IMemberService {
             throw new BusinessException(ResponseCode.USER_NOT_FOUND, "用户不存在");
         }
 
+        // 先检查并自动升级（如果积分足够）
+        checkAndUpgradeMember(userId);
+
+        // 重新获取用户信息（可能已升级）
+        user = userMapper.selectById(userId);
+
         // 获取当前积分对应的会员等级
         MemberLevel memberLevel = getMemberLevelByPoints(user.getPoints());
         if (memberLevel == null) {
@@ -117,13 +124,23 @@ public class MemberServiceImpl implements IMemberService {
         vo.setCurrentPoints(user.getPoints());
         vo.setIsCurrentLevel(memberLevel.getLevel().equals(user.getLevel()));
 
+        // 填充经验值相关字段（与积分相同）
+        vo.setExperience(user.getPoints());
+        vo.setMinExperience(memberLevel.getMinPoints());
+        vo.setMaxExperience(memberLevel.getMaxPoints());
+
         // 计算距离下一等级所需的积分
         MemberLevel nextLevel = getNextLevel(memberLevel.getLevel());
         if (nextLevel != null) {
             Integer pointsNeeded = nextLevel.getMinPoints() - user.getPoints();
-            vo.setPointsToNextLevel(pointsNeeded > 0 ? pointsNeeded : 0);
+            int pointsToNextLevel = pointsNeeded > 0 ? pointsNeeded : 0;
+            vo.setPointsToNextLevel(pointsToNextLevel);
+            vo.setExperienceToNextLevel(pointsToNextLevel);
         } else {
-            vo.setPointsToNextLevel(0); // 已经是最高等级
+            // 已经是最高等级
+            vo.setPointsToNextLevel(0);
+            vo.setExperienceToNextLevel(0);
+            vo.setMaxExperience(null); // 最高等级没有上限
         }
 
         return vo;

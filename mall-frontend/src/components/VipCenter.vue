@@ -21,14 +21,14 @@
             <el-button size="small" type="primary" plain @click.stop="goToLogin">立即登录</el-button>
           </div>
             <div class="vip-user-level" v-else>
-              <el-progress 
-                :percentage="calculateLevelProgress()" 
-                :stroke-width="6" 
+              <el-progress
+                :percentage="calculateLevelProgress()"
+                :stroke-width="6"
                 :show-text="false"
                 class="vip-progress" />
               <div class="vip-level-text">
                 <span>LV.{{ userInfo.vipLevel ? userInfo.vipLevel.replace('VIP', '') : '1' }}</span>
-                <span>还需{{ calculateUpgradeExperience() }}经验值</span>
+                <span>{{ getUpgradeText() }}</span>
               </div>
               <el-button size="small" type="primary" @click.stop="goToVipCenter" style="width: 100%; margin-top: 8px;">进入会员中心</el-button>
             </div>
@@ -105,6 +105,26 @@ const calculateUpgradePoints = () => {
 const calculateUpgradeExperience = () => {
   if (!memberLevelInfo.value) return 0
   return memberLevelInfo.value.experienceToNextLevel || 0
+}
+
+// 获取升级提示文本
+const getUpgradeText = () => {
+  if (!memberLevelInfo.value) return '加载中...'
+
+  const needed = memberLevelInfo.value.experienceToNextLevel || 0
+  const maxExp = memberLevelInfo.value.maxExperience
+
+  // 如果 maxExperience 为 null 或 0，说明是最高等级
+  if (maxExp === null || maxExp === undefined || maxExp === 0) {
+    return '已达到最高等级'
+  }
+
+  // 如果所需经验值为 0 或负数，说明刚好可以升级
+  if (needed <= 0) {
+    return '已达到升级条件'
+  }
+
+  return `还需${needed}经验值`
 }
 
 // 加载用户信息

@@ -8,7 +8,7 @@
 
 ### Requirement: Daily Sign In
 
-用户应能进行每日签到操作获得积分。
+Users MUST be able to perform daily sign-in to earn points rewards.
 
 #### Scenario: 用户签到
 
@@ -29,7 +29,7 @@
 
 ### Requirement: Display Sign In Status
 
-个人中心应显示用户签到状态和连续签到天数。
+The profile page SHALL display the user's sign-in status and continuous days count.
 
 #### Scenario: 加载个人中心时显示签到状态
 
@@ -44,7 +44,7 @@
 
 ### Requirement: Display Continuous Days
 
-显示用户连续签到天数，鼓励用户保持签到习惯。
+The system SHALL display the user's continuous sign-in days count.
 
 #### Scenario: 显示连续签到天数
 

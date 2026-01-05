@@ -118,6 +118,17 @@
 
           <!-- 操作按钮 -->
           <div class="action-buttons">
+            <el-button
+              type="default"
+              size="large"
+              :loading="favoriteLoading"
+              @click="handleToggleFavorite"
+              class="favorite-btn"
+              :class="{ 'is-favorited': isFavorited }"
+            >
+              <el-icon><Star /></el-icon>
+              {{ isFavorited ? '已收藏' : '收藏' }}
+            </el-button>
             <el-button type="warning" size="large" @click="addToCart">
               <el-icon><ShoppingCart /></el-icon>
               加入购物车
@@ -196,7 +207,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import axios from '@/axios'
 import Cookies from 'js-cookie'
-import { addToCart as addToCartApi } from '@/api/manager'
+import { addToCart as addToCartApi, getCommentsByProductId, createComment, toggleFavorite, isFavorited as checkIsFavorited } from '@/api/manager'
+import { emitFavoriteAdded, emitFavoriteRemoved } from '@/utils/favoriteEvents'
 import {
   ArrowLeft,
   Picture,
@@ -205,7 +217,8 @@ import {
   LocationInformation,
   WarningFilled,
   ShoppingCart,
-  UserFilled
+  UserFilled,
+  Star
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -228,6 +241,10 @@ const userInfo = ref({
 const newComment = ref('')
 const newRating = ref(5)
 const comments = ref([])
+
+// 收藏相关
+const isFavorited = ref(false)
+const favoriteLoading = ref(false)
 
 // 配送信息
 const deliveryFrom = ref('上海')
@@ -289,7 +306,7 @@ const loadProductDetail = async () => {
     const response = await axios.get(`/product/${productId}`)
     if (response.data && response.data.success) {
       product.value = response.data.data
-      
+
       // 处理图片
       imageList.value = [product.value.image]
       if (product.value.images) {
@@ -301,9 +318,11 @@ const loadProductDetail = async () => {
         }
       }
       currentImage.value = imageList.value[0]
-      
+
       // 加载评论
       loadComments()
+      // 检查收藏状态
+      checkFavoriteStatus()
     } else {
       ElMessage.error('获取商品详情失败')
       router.push('/')
@@ -315,48 +334,51 @@ const loadProductDetail = async () => {
   }
 }
 
-// 加载评论（模拟数据）
-const loadComments = () => {
-  comments.value = [
-    {
-      id: 1,
-      username: '购物达人',
-      userAvatar: '',
-      rating: 5,
-      content: '商品质量很好，物流也很快，非常满意！',
-      createTime: new Date('2026-01-01')
-    },
-    {
-      id: 2,
-      username: '用户123',
-      userAvatar: '',
-      rating: 4,
-      content: '还不错，性价比高',
-      createTime: new Date('2026-01-02')
+// 加载评论
+const loadComments = async () => {
+  if (!product.value?.id) return
+
+  try {
+    const response = await getCommentsByProductId(product.value.id, 1, 10)
+    if (response.data && response.data.success) {
+      const records = response.data.data?.records || []
+      comments.value = records.map(comment => ({
+        id: comment.id,
+        username: comment.userName || '匿名用户',
+        userAvatar: comment.userAvatar || '',
+        rating: comment.rating || 5,
+        content: comment.content || '',
+        createTime: new Date(comment.createTime)
+      }))
+    } else {
+      comments.value = []
     }
-  ]
+  } catch (err) {
+    console.error('加载评论失败:', err)
+    comments.value = []
+  }
 }
 
 // 提交评论
-const submitComment = () => {
+const submitComment = async () => {
+  if (!userInfo.value.userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
   if (!newComment.value.trim()) {
     ElMessage.warning('请输入评价内容')
     return
   }
 
-  const comment = {
-    id: Date.now(),
-    username: userInfo.value.nickname,
-    userAvatar: localStorage.getItem('user_avatar') || '',
-    rating: newRating.value,
-    content: newComment.value,
-    createTime: new Date()
-  }
+  // 提示用户需要先购买商品
+  ElMessage.warning('请先购买并完成订单后才能评价')
 
-  comments.value.unshift(comment)
-  newComment.value = ''
-  newRating.value = 5
-  ElMessage.success('评价成功')
+  // 跳转到订单页面
+  setTimeout(() => {
+    router.push('/orders')
+  }, 1500)
 }
 
 // 加入购物车
@@ -440,6 +462,68 @@ const goBack = () => {
 // 跳转到登录
 const goToLogin = () => {
   router.push('/login')
+}
+
+// 检查收藏状态
+const checkFavoriteStatus = async () => {
+  if (!userInfo.value.userId || !product.value?.id) {
+    isFavorited.value = false
+    return
+  }
+
+  try {
+    const response = await checkIsFavorited(product.value.id)
+    if (response.data && response.data.success) {
+      isFavorited.value = response.data.data || false
+    }
+  } catch (err) {
+    console.error('检查收藏状态失败:', err)
+    isFavorited.value = false
+  }
+}
+
+// 切换收藏状态
+const handleToggleFavorite = async () => {
+  if (!userInfo.value.userId) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
+  if (!product.value?.id) {
+    ElMessage.error('商品信息错误')
+    return
+  }
+
+  favoriteLoading.value = true
+  try {
+    const response = await toggleFavorite(product.value.id)
+    if (response.data && response.data.success) {
+      const newFavoriteStatus = response.data.data || false
+      isFavorited.value = newFavoriteStatus
+
+      // 触发事件通知其他页面
+      if (newFavoriteStatus) {
+        emitFavoriteAdded(product.value.id)
+        ElMessage.success('收藏成功')
+      } else {
+        emitFavoriteRemoved(product.value.id)
+        ElMessage.success('取消收藏成功')
+      }
+    } else {
+      ElMessage.error(response.data?.message || '操作失败')
+    }
+  } catch (err) {
+    console.error('操作收藏失败:', err)
+    if (err.response?.status === 401) {
+      ElMessage.warning('登录已过期，请重新登录')
+      router.push('/login')
+    } else {
+      ElMessage.error('操作失败: ' + (err.response?.data?.message || err.message))
+    }
+  } finally {
+    favoriteLoading.value = false
+  }
 }
 
 onMounted(() => {
@@ -691,6 +775,20 @@ onMounted(() => {
   flex: 1;
   height: 50px;
   font-size: 16px;
+}
+
+.action-buttons .favorite-btn {
+  flex: 0 0 100px;
+}
+
+.favorite-btn.is-favorited {
+  color: #f56c6c;
+  border-color: #f56c6c;
+  background-color: #fef0f0;
+}
+
+.favorite-btn.is-favorited:hover {
+  background-color: #fde2e2;
 }
 
 /* 商品详情 */

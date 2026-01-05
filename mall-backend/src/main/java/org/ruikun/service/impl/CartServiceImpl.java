@@ -119,6 +119,13 @@ public class CartServiceImpl implements ICartService {
     private CartVO convertToVO(Cart cart) {
         CartVO cartVO = new CartVO();
         BeanUtils.copyProperties(cart, cartVO);
+
+        // 查询商品实时库存
+        Product product = productMapper.selectById(cart.getProductId());
+        if (product != null) {
+            cartVO.setStock(product.getStock());
+        }
+
         return cartVO;
     }
 }

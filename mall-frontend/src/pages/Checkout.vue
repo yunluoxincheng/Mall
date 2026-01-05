@@ -155,7 +155,7 @@ onMounted(() => {
       sessionStorage.removeItem('buyNowOrder')
     } catch (err) {
       console.error('Parse buyNow order failed:', err)
-      ElMessage.warning('Invalid product data')
+      ElMessage.warning('无效的商品数据')
       router.push('/cart')
     }
   } else if (cartData) {
@@ -163,7 +163,7 @@ onMounted(() => {
     orderItems.value = JSON.parse(cartData)
     console.log('Checkout items:', orderItems.value)
   } else {
-    ElMessage.warning('No products to checkout')
+    ElMessage.warning('没有商品可以结算')
     router.push('/cart')
   }
 })
@@ -213,7 +213,7 @@ const submitOrder = async () => {
       // Cart checkout - use cartIds
       const cartIds = orderItems.value.map(item => item.id).filter(id => id > 0)
       if (cartIds.length === 0) {
-        ElMessage.error('No valid cart items to checkout')
+        ElMessage.error('没有有效的购物车商品')
         return
       }
       orderData = {
@@ -229,24 +229,24 @@ const submitOrder = async () => {
     const response = await createOrder(orderData)
     
     if (response.data && response.data.success) {
-      ElMessage.success('Order created successfully!')
+      ElMessage.success('订单创建成功！')
       // Clear sessionStorage
       sessionStorage.removeItem('checkoutItems')
       sessionStorage.removeItem('buyNowOrder')
       // Navigate to orders page
       router.push('/orders')
     } else {
-      ElMessage.error('Failed to create order')
+      ElMessage.error('创建订单失败')
     }
   } catch (err) {
     console.error('Failed to create order:', err)
     console.error('Error response data:', err.response?.data)
     console.error('Error response status:', err.response?.status)
     console.error('Error response headers:', err.response?.headers)
-    const errorMsg = err.response?.data?.errors ? 
-      JSON.stringify(err.response.data.errors) : 
+    const errorMsg = err.response?.data?.errors ?
+      JSON.stringify(err.response.data.errors) :
       (err.response?.data?.message || err.message)
-    ElMessage.error('Failed to create order: ' + errorMsg)
+    ElMessage.error('创建订单失败：' + errorMsg)
   } finally {
     loading.value = false
   }
