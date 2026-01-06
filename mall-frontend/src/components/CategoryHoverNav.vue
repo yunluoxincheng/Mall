@@ -1,7 +1,7 @@
 <template>
   <div class="category-hover-nav">
     <!-- 一级分类横向导航 -->
-    <div class="level1-categories">
+    <div class="level1-categories" :class="{ 'mode-selector': mode === 'selector' }">
       <div
         v-for="category in level1Categories"
         :key="category.id"
@@ -20,6 +20,7 @@
       <div
         v-if="hoveredLevel1 && showPanel"
         class="category-float-panel"
+        :class="{ 'mode-selector': mode === 'selector' }"
         @mouseenter="cancelHideTimer"
         @mouseleave="startHideTimer"
       >
@@ -162,7 +163,7 @@ const startHideTimer = () => {
     showPanel.value = false
     hoveredLevel1.value = null
     hoveredLevel2.value = null
-  }, 400) // 增加到 400ms，给用户足够时间从一级分类移动到悬浮面板
+  }, 800) // 增加到 800ms，给用户足够时间从一级分类移动到悬浮面板
 }
 
 // 取消隐藏定时器
@@ -193,6 +194,11 @@ onMounted(() => {
 .level1-categories {
   display: flex;
   gap: 20px;
+}
+
+.level1-categories.mode-selector {
+  flex-direction: column;
+  gap: 10px;
 }
 
 .category-item {
@@ -226,6 +232,12 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+/* selector 模式下的一级分类项更紧凑 */
+.mode-selector .category-item {
+  padding: 6px 12px;
+  width: fit-content;
+}
+
 /* 浮动窗口 */
 .category-float-panel {
   position: absolute;
@@ -239,6 +251,13 @@ onMounted(() => {
   min-height: 200px;
   max-height: 500px;
   overflow-y: auto;
+}
+
+/* selector 模式下的浮动面板调整 - 显示在一级菜单右侧 */
+.category-float-panel.mode-selector {
+  flex-direction: row;
+  top: 0;
+  left: calc(100% + 5px);
 }
 
 .level2-list {

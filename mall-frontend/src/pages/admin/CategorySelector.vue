@@ -40,7 +40,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
-import CategoryHoverNav from '../components/CategoryHoverNav.vue'
+import CategoryHoverNav from '../../components/CategoryHoverNav.vue'
 
 const props = defineProps({
   modelValue: {
@@ -189,6 +189,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   padding: 10px;
+  min-width: 400px;
 }
 
 /* 过渡动画 */

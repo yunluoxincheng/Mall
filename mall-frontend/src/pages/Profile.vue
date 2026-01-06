@@ -218,12 +218,40 @@
         </div>
       </template>
       <div class="admin-function-list">
-        <div class="admin-function-item" @click="goToAdminPanel">
+        <div class="admin-function-item" @click="goToAdminOrders">
           <div class="admin-function-icon">
-            <el-icon :size="28"><Management /></el-icon>
+            <el-icon :size="28"><List /></el-icon>
           </div>
           <span class="admin-function-label">订单管理</span>
-          <span class="admin-function-desc">管理订单发货斶间</span>
+          <span class="admin-function-desc">管理订单发货</span>
+        </div>
+        <div class="admin-function-item" @click="goToAdminProducts">
+          <div class="admin-function-icon">
+            <el-icon :size="28"><Box /></el-icon>
+          </div>
+          <span class="admin-function-label">商品管理</span>
+          <span class="admin-function-desc">管理商品库存</span>
+        </div>
+        <div class="admin-function-item" @click="goToAdminUsers">
+          <div class="admin-function-icon">
+            <el-icon :size="28"><User /></el-icon>
+          </div>
+          <span class="admin-function-label">用户管理</span>
+          <span class="admin-function-desc">管理用户信息</span>
+        </div>
+        <div class="admin-function-item" @click="goToAdminCoupons">
+          <div class="admin-function-icon">
+            <el-icon :size="28"><Ticket /></el-icon>
+          </div>
+          <span class="admin-function-label">优惠券管理</span>
+          <span class="admin-function-desc">管理优惠券</span>
+        </div>
+        <div class="admin-function-item" @click="goToAdminPointsExchange">
+          <div class="admin-function-icon">
+            <el-icon :size="28"><Present /></el-icon>
+          </div>
+          <span class="admin-function-label">积分兑换管理</span>
+          <span class="admin-function-desc">管理兑换订单</span>
         </div>
       </div>
     </el-card>
@@ -256,7 +284,7 @@ import {
   Shop,
   Clock,
   Setting,
-  Management,
+  User,
   Present,
   Calendar,
   Promotion
@@ -629,9 +657,29 @@ const goToFootprints = () => {
   // router.push('/footprints')
 }
 
-// 跳转到后台管理
-const goToAdminPanel = () => {
-  router.push('/admin/dashboard')
+// 跳转到后台管理 - 订单管理
+const goToAdminOrders = () => {
+  router.push('/admin/orders')
+}
+
+// 跳转到后台管理 - 商品管理
+const goToAdminProducts = () => {
+  router.push('/admin/products')
+}
+
+// 跳转到后台管理 - 用户管理
+const goToAdminUsers = () => {
+  router.push('/admin/users')
+}
+
+// 跳转到后台管理 - 优惠券管理
+const goToAdminCoupons = () => {
+  router.push('/admin/coupons')
+}
+
+// 跳转到后台管理 - 积分兑换管理
+const goToAdminPointsExchange = () => {
+  router.push('/admin/points-exchange')
 }
 </script>
 
@@ -983,7 +1031,7 @@ const goToAdminPanel = () => {
 
 .admin-function-list {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 20px;
   padding: 10px 0;
 }
@@ -1060,7 +1108,7 @@ const goToAdminPanel = () => {
   }
 
   .admin-function-list {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 15px;
   }
 

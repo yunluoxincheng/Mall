@@ -33,7 +33,7 @@
       <jdbc-url>jdbc:mysql://localhost:3306/easymall?useUnicode=true&amp;characterEncoding=utf-8&amp;useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true</jdbc-url>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
-    <data-source source="LOCAL" name="jdbc:mysql://localhost:3306/easymall?useUnicode=true&amp;characterEncoding=utf-8&amp;useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true [DEBUG]" group="​EasyMallApplication" uuid="fec6e35f-c01d-47f5-9ed6-18ec7b8c37a3">
+    <data-source source="LOCAL" name="jdbc:mysql://localhost:3306/easymall?useUnicode=true&amp;characterEncoding=utf-8&amp;useSSL=false&amp;serverTimezone=UTC&amp;allowPublicKeyRetrieval=true [DEBUG]" group="​EasyMallApplication" uuid="d7b1d3a9-d4f8-4dc9-a06a-b2b13efb13ef">
       <driver-ref>mysql.8</driver-ref>
       <synchronize>true</synchronize>
       <imported>true</imported>

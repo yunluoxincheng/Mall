@@ -199,13 +199,18 @@ const loadRecords = async (page = 1) => {
 
     currentPage.value = page
 
-    const response = await getPointsRecords(page, pageSize.value)
+    // 传递筛选参数
+    const typeParam = selectedType.value !== '' ? parseInt(selectedType.value) : null
+    const monthParam = selectedDate.value || null
+
+    const response = await getPointsRecords(page, pageSize.value, typeParam, monthParam)
     if (response.data && response.data.success) {
-      records.value = response.data.data.records || []
-      total.value = response.data.data.total || 0
-      currentPoints.value = response.data.data.currentPoints || 0
-      monthEarned.value = response.data.data.monthEarned || 0
-      monthSpent.value = response.data.data.monthSpent || 0
+      const data = response.data.data
+      records.value = data.records?.records || []
+      total.value = data.total || 0
+      currentPoints.value = data.currentPoints || 0
+      monthEarned.value = data.monthEarned || 0
+      monthSpent.value = data.monthSpent || 0
     } else {
       ElMessage.error('加载积分记录失败')
     }

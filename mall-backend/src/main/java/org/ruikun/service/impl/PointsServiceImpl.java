@@ -2,6 +2,8 @@ package org.ruikun.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.ruikun.common.ResponseCode;
 import org.ruikun.entity.PointsRecord;
@@ -13,6 +15,7 @@ import org.ruikun.mapper.UserMapper;
 import org.ruikun.service.IPointsService;
 import org.ruikun.service.IMemberService;
 import org.ruikun.vo.PointsRecordVO;
+import org.ruikun.vo.PointsRecordsPageVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -220,5 +223,73 @@ public class PointsServiceImpl implements IPointsService {
     public static int calculateSignPoints(int continuousDays) {
         return SIGN_BASE_POINTS + (continuousDays < SIGN_BONUS_POINTS.length ?
                SIGN_BONUS_POINTS[continuousDays] : SIGN_BONUS_POINTS[SIGN_BONUS_POINTS.length - 1]);
+    }
+
+    @Override
+    public PointsRecordsPageVO getPointsRecordsPage(Long userId, Integer pageNum, Integer pageSize, Integer type, String month) {
+        // 获取用户当前积分
+        User user = userMapper.selectById(userId);
+        Integer currentPoints = user != null ? user.getPoints() : 0;
+
+        // 计算本月获得和消耗的积分
+        LambdaQueryWrapper<PointsRecord> monthWrapper = new LambdaQueryWrapper<>();
+        monthWrapper.eq(PointsRecord::getUserId, userId);
+        monthWrapper.apply("DATE_FORMAT(create_time, '%Y-%m') = DATE_FORMAT(NOW(), '%Y-%m')");
+
+        int monthEarned = 0;
+        int monthSpent = 0;
+
+        List<PointsRecord> monthRecords = pointsRecordMapper.selectList(monthWrapper);
+        for (PointsRecord record : monthRecords) {
+            if (record.getPointsChange() > 0) {
+                monthEarned += record.getPointsChange();
+            } else {
+                monthSpent += Math.abs(record.getPointsChange());
+            }
+        }
+
+        // 分页查询积分记录
+        Page<PointsRecord> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<PointsRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(PointsRecord::getUserId, userId);
+
+        // 按类型筛选
+        if (type != null && type > 0) {
+            wrapper.eq(PointsRecord::getType, type);
+        }
+
+        // 按月份筛选
+        if (month != null && !month.isEmpty()) {
+            wrapper.apply("DATE_FORMAT(create_time, '%Y-%m') = {0}", month);
+        }
+
+        wrapper.orderByDesc(PointsRecord::getCreateTime);
+
+        Page<PointsRecord> recordPage = pointsRecordMapper.selectPage(page, wrapper);
+
+        // 转换为VO
+        Page<PointsRecordVO> voPage = new Page<>();
+        BeanUtils.copyProperties(recordPage, voPage, "records");
+
+        voPage.setRecords(recordPage.getRecords().stream().map(record -> {
+            PointsRecordVO vo = new PointsRecordVO();
+            BeanUtils.copyProperties(record, vo);
+            // 设置类型描述
+            PointsTypeEnum typeEnum = PointsTypeEnum.getByCode(record.getType());
+            if (typeEnum != null) {
+                vo.setTypeDesc(typeEnum.getDesc());
+            }
+            return vo;
+        }).toList());
+
+        // 构建返回对象
+        PointsRecordsPageVO result = new PointsRecordsPageVO();
+        result.setCurrentPoints(currentPoints);
+        result.setMonthEarned(monthEarned);
+        result.setMonthSpent(monthSpent);
+        result.setRecords(voPage);
+        result.setTotal(voPage.getTotal());
+
+        return result;
     }
 }

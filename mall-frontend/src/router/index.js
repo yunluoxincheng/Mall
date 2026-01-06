@@ -19,7 +19,6 @@ import CouponCenter from "@/pages/CouponCenter.vue"
 import Favorites from "@/pages/Favorites.vue"
 import ProfileEdit from "@/pages/ProfileEdit.vue"
 import OrderManagement from "@/pages/admin/OrderManagement.vue"
-import AdminDashboard from "@/pages/admin/AdminDashboard.vue"
 
 const routes = [
     {
@@ -139,8 +138,7 @@ const routes = [
     {
         path: "/admin/dashboard",
         name: "admin-dashboard",
-        component: AdminDashboard,
-        meta: { title: "后台管理" }
+        redirect: "/admin/orders"
     },
     {
         path: "/admin/orders",
@@ -153,6 +151,24 @@ const routes = [
         name: "admin-products",
         component: () => import("@/pages/admin/ProductManagement.vue"),
         meta: { title: "商品管理" }
+    },
+    {
+        path: "/admin/users",
+        name: "admin-users",
+        component: () => import("@/pages/admin/UserManagement.vue"),
+        meta: { title: "用户管理" }
+    },
+    {
+        path: "/admin/coupons",
+        name: "admin-coupons",
+        component: () => import("@/pages/admin/CouponManagement.vue"),
+        meta: { title: "优惠券管理" }
+    },
+    {
+        path: "/admin/points-exchange",
+        name: "admin-points-exchange",
+        component: () => import("@/pages/admin/PointsExchangeManagement.vue"),
+        meta: { title: "积分兑换管理" }
     },
     {
         path: "/admin/products/new",

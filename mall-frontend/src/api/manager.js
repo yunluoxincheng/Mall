@@ -92,8 +92,15 @@ export function getMemberDiscount() {
 }
 
 // 积分模块 API
-export function getPointsRecords(pageNum = 1, pageSize = 10) {
-    return axios.get('/points/records', { params: { pageNum, pageSize } })
+export function getPointsRecords(pageNum = 1, pageSize = 10, type = null, month = null) {
+    const params = { pageNum, pageSize }
+    if (type !== null && type !== '') {
+        params.type = type
+    }
+    if (month !== null && month !== '') {
+        params.month = month
+    }
+    return axios.get('/points/records/page', { params })
 }
 
 export function getPointsExchangeProducts(pageNum = 1, pageSize = 10) {

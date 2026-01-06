@@ -3,15 +3,17 @@
     <!-- 顶部导航 -->
     <div class="admin-header">
       <div class="admin-header-content">
-        <h1>商品管理</h1>
-        <div class="header-actions">
+        <div class="header-left">
+          <el-button @click="goBack" class="back-btn" text>
+            <el-icon :size="20"><ArrowLeft /></el-icon>
+            <span>返回个人中心</span>
+          </el-button>
+        </div>
+        <h1 class="page-title">商品管理</h1>
+        <div class="header-right">
           <el-button type="primary" @click="goToNew">
             <el-icon><Plus /></el-icon>
             新增商品
-          </el-button>
-          <el-button @click="goBack" plain>
-            <el-icon><ArrowLeft /></el-icon>
-            返回
           </el-button>
         </div>
       </div>
@@ -178,9 +180,9 @@ const searchForm = ref({
   status: null
 })
 
-// 返回上一页
+// 返回个人中心
 const goBack = () => {
-  router.push('/admin/dashboard')
+  router.push('/profile')
 }
 
 // 跳转到新增商品页
@@ -341,22 +343,45 @@ onMounted(() => {
 }
 
 .admin-header-content {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
+  padding: 0 20px;
+  box-sizing: border-box;
 }
 
-.admin-header-content h1 {
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.page-title {
   margin: 0;
   font-size: 24px;
   color: #303133;
+  text-align: center;
 }
 
-.header-actions {
+.header-right {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 12px;
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  color: #606266;
+  transition: all 0.3s;
+}
+
+.back-btn:hover {
+  color: #409eff;
+  background-color: #ecf5ff;
 }
 
 .search-card {
@@ -477,17 +502,35 @@ onMounted(() => {
   }
 
   .admin-header-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    gap: 8px;
   }
 
-  .header-actions {
+  .header-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .page-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 20px;
+    text-align: left;
+  }
+
+  .header-right {
+    grid-column: 2;
+    grid-row: 1;
     width: 100%;
   }
 
-  .header-actions .el-button {
+  .header-right .el-button {
     flex: 1;
+  }
+
+  .back-btn {
+    font-size: 14px;
   }
 
   :deep(.el-table) {

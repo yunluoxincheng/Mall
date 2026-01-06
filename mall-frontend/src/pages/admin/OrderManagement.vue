@@ -3,11 +3,14 @@
     <!-- 顶部导航 -->
     <div class="admin-header">
       <div class="admin-header-content">
-        <h1>订单管理后台</h1>
-        <el-button @click="goBack" type="primary" plain>
-          <el-icon><ArrowLeft /></el-icon>
-          返回
-        </el-button>
+        <div class="header-left">
+          <el-button @click="goBack" class="back-btn" text>
+            <el-icon :size="20"><ArrowLeft /></el-icon>
+            <span>返回个人中心</span>
+          </el-button>
+        </div>
+        <h1 class="page-title">订单管理</h1>
+        <div class="header-right"></div>
       </div>
     </div>
 
@@ -235,9 +238,9 @@ const searchForm = ref({
 const detailDialogVisible = ref(false)
 const selectedOrder = ref(null)
 
-// 返回上一页
+// 返回个人中心
 const goBack = () => {
-  router.go(-1)
+  router.push('/profile')
 }
 
 // 加载订单列表
@@ -379,11 +382,6 @@ onMounted(() => {
   padding: 20px;
 }
 
-.back-btn {
-  border-radius: 50px !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-}
-
 .admin-header {
   background: white;
   padding: 20px;
@@ -393,17 +391,44 @@ onMounted(() => {
 }
 
 .admin-header-content {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
+  padding: 0 20px;
+  box-sizing: border-box;
 }
 
-.admin-header-content h1 {
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.page-title {
   margin: 0;
   font-size: 24px;
   color: #303133;
+  text-align: center;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  color: #606266;
+  transition: all 0.3s;
+}
+
+.back-btn:hover {
+  color: #409eff;
+  background-color: #ecf5ff;
 }
 
 .search-card {
@@ -526,9 +551,30 @@ onMounted(() => {
   }
 
   .admin-header-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    gap: 8px;
+  }
+
+  .header-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .page-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 20px;
+    text-align: left;
+  }
+
+  .header-right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .back-btn {
+    font-size: 14px;
   }
 
   :deep(.el-table) {
