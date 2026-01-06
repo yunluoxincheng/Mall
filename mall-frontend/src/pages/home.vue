@@ -212,6 +212,18 @@
             </template>
           </el-card>
         </div>
+
+        <!-- 分页组件 -->
+        <div class="pagination-wrapper" v-if="total > 0">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="total"
+            layout="total, prev, pager, next, jumper"
+            :background="true"
+            @current-change="handlePageChange"
+          />
+        </div>
       </div>
 
       <!-- 移动端底部导航栏 -->
@@ -343,9 +355,15 @@
     // 当前选中的分类ID
     const selectedCategoryId = ref(null)
 
+    // 分页相关状态
+    const currentPage = ref(1)
+    const pageSize = ref(40) // 每页默认展示40条
+    const total = ref(0)
+
     // 分类选择处理 - 在主页筛选商品
     const handleCategorySelect = (category) => {
       selectedCategoryId.value = category.id
+      currentPage.value = 1 // 切换分类时重置页码
       loadProducts()
       ElMessage.success(`已筛选分类：${category.name}`)
     }
@@ -353,8 +371,17 @@
     // 清除分类筛选
     const clearCategoryFilter = () => {
       selectedCategoryId.value = null
+      currentPage.value = 1 // 清除筛选时重置页码
       loadProducts()
       ElMessage.info('已显示全部商品')
+    }
+
+    // 页码变化处理
+    const handlePageChange = (page) => {
+      currentPage.value = page
+      loadProducts()
+      // 滚动到商品区域顶部
+      document.querySelector('.products-section')?.scrollIntoView({ behavior: 'smooth' })
     }
 
     // 轮播图切换处理
@@ -502,8 +529,8 @@
       loading.value = true
       try {
         const params = {
-          pageNum: 1,
-          pageSize: 12
+          pageNum: currentPage.value,
+          pageSize: pageSize.value
         }
 
         // 如果选中了分类，添加分类筛选条件
@@ -519,6 +546,9 @@
           const productData = response.data.data
           const productList = productData.records || []
 
+          // 保存总商品数
+          total.value = productData.total || 0
+
           products.value = productList.map(item => ({
             id: item.id,
             name: item.name,
@@ -532,7 +562,7 @@
             brand: item.brand
           }))
 
-          console.log('商品列表加载成功:', products.value.length, '个商品')
+          console.log('商品列表加载成功:', products.value.length, '个商品，总计', total.value, '件')
         } else {
           ElMessage.error('获取商品列表失败')
         }
@@ -985,10 +1015,10 @@
 
 
 
-    /* 左侧分类导航 */
+    /* 左侧分类导航 - 调整高度以适应12个分类 */
     .category-nav {
       width: 200px;
-      height: 400px;
+      height: 450px; /* 从400px增加到450px，12个分类每个约37.5px，更舒适 */
       background: #fff;
       border-radius: 16px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -1072,7 +1102,7 @@
       max-height: 500px;
       overflow-y: auto;
       z-index: 9999;
-      margin-top: 50px; /* 向下偏移，使面板居中对齐分类栏 */
+      margin-top: 25px; /* 调整偏移量，分类栏高度从400px增至450px，偏移从50px减至25px */
     }
 
     /* 二级分类列表样式 */
@@ -1422,6 +1452,71 @@
     .product-card :deep(.el-card__footer .el-button:hover) {
       transform: scale(1.02);
       box-shadow: 0 4px 15px rgba(255, 106, 0, 0.4);
+    }
+
+    /* 分页组件样式 */
+    .pagination-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 40px;
+      padding: 30px 20px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .pagination-wrapper :deep(.el-pagination) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pagination-wrapper :deep(.el-pagination__total) {
+      font-size: 14px;
+      color: #606266;
+      font-weight: 500;
+    }
+
+    .pagination-wrapper :deep(.el-pager li) {
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .pagination-wrapper :deep(.el-pager li.is-active) {
+      background: linear-gradient(135deg, #ff6a00 0%, #ff9500 100%);
+      color: #fff;
+    }
+
+    .pagination-wrapper :deep(.el-pager li:hover) {
+      background: rgba(255, 106, 0, 0.1);
+    }
+
+    .pagination-wrapper :deep(.btn-prev),
+    .pagination-wrapper :deep(.btn-next) {
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .pagination-wrapper :deep(.btn-prev:hover),
+    .pagination-wrapper :deep(.btn-next:hover) {
+      background: rgba(255, 106, 0, 0.1);
+      color: #ff6a00;
+    }
+
+    .pagination-wrapper :deep(.el-pagination__jump) {
+      margin-left: 10px;
+    }
+
+    .pagination-wrapper :deep(.el-input__wrapper) {
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .pagination-wrapper :deep(.el-input__wrapper:hover),
+    .pagination-wrapper :deep(.el-input__wrapper.is-focus) {
+      border-color: #ff6a00;
     }
 
     /* 移动端底部导航栏 - 默认隐藏 */

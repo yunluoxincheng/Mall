@@ -331,3 +331,180 @@ export function getCategoryProducts(categoryId, params = {}) {
         params: { ...params, categoryId }
     })
 }
+
+// ==================== 管理端商品管理 API ====================
+
+/**
+ * 分页查询商品列表（管理端）
+ * @param {Object} params - 查询参数
+ * @param {number} params.pageNum - 页码
+ * @param {number} params.pageSize - 每页大小
+ * @param {string} params.name - 商品名称（可选，模糊搜索）
+ * @param {number} params.categoryId - 分类ID（可选）
+ * @param {number} params.status - 状态（可选，0=下架，1=上架）
+ * @returns {Promise} 返回分页商品列表
+ */
+export function getProductListAdmin(params) {
+    return axios.get('/admin/products', { params })
+}
+
+/**
+ * 获取商品详情（管理端）
+ * @param {number} id - 商品ID
+ * @returns {Promise} 返回商品详细信息
+ */
+export function getProductDetailAdmin(id) {
+    return axios.get(`/admin/products/${id}`)
+}
+
+/**
+ * 新增商品
+ * @param {Object} data - 商品数据
+ * @param {string} data.name - 商品名称（必填）
+ * @param {string} data.subtitle - 商品副标题
+ * @param {string} data.description - 商品描述
+ * @param {number} data.originalPrice - 原价
+ * @param {number} data.price - 售价（必填）
+ * @param {number} data.stock - 库存
+ * @param {string} data.image - 主图URL
+ * @param {string} data.images - 多图URL（逗号分隔）
+ * @param {number} data.categoryId - 分类ID（必填）
+ * @param {string} data.brand - 品牌
+ * @returns {Promise}
+ */
+export function createProduct(data) {
+    return axios.post('/admin/products', data)
+}
+
+/**
+ * 更新商品
+ * @param {number} id - 商品ID
+ * @param {Object} data - 商品数据
+ * @returns {Promise}
+ */
+export function updateProduct(id, data) {
+    return axios.put(`/admin/products/${id}`, data)
+}
+
+/**
+ * 删除商品
+ * @param {number} id - 商品ID
+ * @returns {Promise}
+ */
+export function deleteProduct(id) {
+    return axios.delete(`/admin/products/${id}`)
+}
+
+/**
+ * 更新商品状态
+ * @param {number} id - 商品ID
+ * @param {number} status - 状态：0=下架，1=上架
+ * @returns {Promise}
+ */
+export function updateProductStatus(id, status) {
+    return axios.put(`/admin/products/${id}/status`, null, {
+        params: { status }
+    })
+}
+
+/**
+ * 更新商品库存
+ * @param {number} id - 商品ID
+ * @param {number} stock - 库存数量
+ * @returns {Promise}
+ */
+export function updateProductStock(id, stock) {
+    return axios.put(`/admin/products/${id}/stock`, null, {
+        params: { stock }
+    })
+}
+
+// ==================== 图片上传 API ====================
+
+/**
+ * 上传单张图片
+ * @param {File} file - 图片文件
+ * @param {string} type - 图片类型（products/avatars）
+ * @returns {Promise} 返回图片URL等信息
+ */
+export function uploadImage(file, type = 'products') {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('type', type)
+
+    return axios.post('/upload/image', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    })
+}
+
+/**
+ * 上传多张图片
+ * @param {File[]} files - 图片文件数组
+ * @param {string} type - 图片类型（目前仅支持products）
+ * @returns {Promise} 返回图片URL数组等信息
+ */
+export function uploadImages(files, type = 'products') {
+    const formData = new FormData()
+    files.forEach(file => formData.append('files', file))
+    formData.append('type', type)
+
+    return axios.post('/upload/images', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data'
+        }
+    })
+}
+
+/**
+ * 删除图片
+ * @param {string} relativePath - 图片相对路径
+ * @returns {Promise}
+ */
+export function deleteImage(relativePath) {
+    return axios.delete('/upload/image', {
+        params: { path: relativePath }
+    })
+}
+
+// ==================== 管理端订单管理 API ====================
+
+/**
+ * 分页查询订单列表（管理端）
+ * @param {Object} params - 查询参数
+ * @returns {Promise}
+ */
+export function getOrderListAdmin(params) {
+    return axios.get('/admin/orders', { params })
+}
+
+/**
+ * 获取订单详情（管理端）
+ * @param {number} id - 订单ID
+ * @returns {Promise}
+ */
+export function getOrderDetailAdmin(id) {
+    return axios.get(`/admin/orders/${id}`)
+}
+
+/**
+ * 更新订单状态（管理端）
+ * @param {number} id - 订单ID
+ * @param {number} status - 订单状态
+ * @returns {Promise}
+ */
+export function updateOrderStatus(id, status) {
+    return axios.put(`/admin/orders/${id}/status`, null, {
+        params: { status }
+    })
+}
+
+/**
+ * 取消订单（管理端）
+ * @param {number} id - 订单ID
+ * @returns {Promise}
+ */
+export function cancelOrderAdmin(id) {
+    return axios.put(`/admin/orders/${id}/cancel`)
+}

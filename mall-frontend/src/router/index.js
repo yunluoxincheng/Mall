@@ -149,6 +149,24 @@ const routes = [
         meta: { title: "订单管理" }
     },
     {
+        path: "/admin/products",
+        name: "admin-products",
+        component: () => import("@/pages/admin/ProductManagement.vue"),
+        meta: { title: "商品管理" }
+    },
+    {
+        path: "/admin/products/new",
+        name: "admin-product-new",
+        component: () => import("@/pages/admin/ProductForm.vue"),
+        meta: { title: "新增商品" }
+    },
+    {
+        path: "/admin/products/edit/:id",
+        name: "admin-product-edit",
+        component: () => import("@/pages/admin/ProductForm.vue"),
+        meta: { title: "编辑商品" }
+    },
+    {
         path: "/:pathMatch(.*)*",
         name: "not-found",
         component: NotFound,

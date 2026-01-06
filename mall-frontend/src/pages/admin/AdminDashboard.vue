@@ -16,6 +16,11 @@
         <span>订单管理</span>
       </el-menu-item>
 
+      <el-menu-item index="products" class="menu-item">
+        <el-icon><Box /></el-icon>
+        <span>商品管理</span>
+      </el-menu-item>
+
       <el-menu-item index="points-exchange" class="menu-item">
         <el-icon><Coin /></el-icon>
         <span>积分兑换管理</span>
@@ -358,6 +363,148 @@
             layout="total, sizes, prev, pager, next, jumper"
             @update:current-page="(page) => loadExchanges(page)"
             @update:page-size="() => loadExchanges(1)"
+            class="pagination"
+          />
+        </el-card>
+      </div>
+
+      <!-- 商品管理页面 -->
+      <div v-if="activeMenu === 'products'" class="content-page">
+        <!-- 筛选条件 -->
+        <el-card class="search-card" shadow="hover">
+          <div class="search-form">
+            <el-input
+              v-model="productSearch.name"
+              placeholder="商品名称"
+              class="form-item"
+              clearable
+              @keyup.enter="loadProducts(1)"
+            />
+            <el-select
+              v-model="productSearch.categoryId"
+              placeholder="商品分类"
+              class="form-item"
+              clearable
+            >
+              <el-option
+                v-for="category in categoryOptions"
+                :key="category.id"
+                :label="category.name"
+                :value="category.id"
+              />
+            </el-select>
+            <el-select
+              v-model="productSearch.status"
+              placeholder="商品状态"
+              class="form-item"
+              clearable
+            >
+              <el-option label="上架" :value="1" />
+              <el-option label="下架" :value="0" />
+            </el-select>
+            <el-button type="primary" @click="loadProducts(1)">查询</el-button>
+            <el-button @click="resetProductSearch">重置</el-button>
+            <el-button @click="loadProducts(1)" :icon="Refresh">刷新</el-button>
+            <el-button type="primary" @click="goToProductNew">
+              <el-icon><Plus /></el-icon>
+              新增商品
+            </el-button>
+          </div>
+        </el-card>
+
+        <!-- 商品列表 -->
+        <el-card class="product-list-card" shadow="hover">
+          <div class="card-header">
+            <span class="card-title">商品列表</span>
+            <span class="total-count">共 {{ productTotal }} 个商品</span>
+          </div>
+
+          <el-table
+            :data="products"
+            stripe
+            style="width: 100%"
+            v-loading="productLoading"
+          >
+            <el-table-column label="商品信息" min-width="250">
+              <template #default="{ row }">
+                <div class="product-info">
+                  <el-image
+                    v-if="row.image"
+                    :src="row.image"
+                    fit="cover"
+                    class="product-thumb"
+                    :preview-src-list="[row.image]"
+                  />
+                  <div class="product-text">
+                    <div class="product-name">{{ row.name }}</div>
+                    <div class="product-subtitle" v-if="row.subtitle">{{ row.subtitle }}</div>
+                  </div>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="价格" width="140">
+              <template #default="{ row }">
+                <div class="price-info">
+                  <span class="price">¥{{ row.price }}</span>
+                  <span v-if="row.originalPrice && row.originalPrice > row.price" class="original-price">
+                    ¥{{ row.originalPrice }}
+                  </span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="stock" label="库存" width="100">
+              <template #default="{ row }">
+                <span :class="getStockClass(row.stock)">{{ row.stock }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="sales" label="销量" width="100" />
+            <el-table-column prop="categoryName" label="分类" width="120" />
+            <el-table-column prop="brand" label="品牌" width="120" />
+            <el-table-column label="状态" width="100">
+              <template #default="{ row }">
+                <el-switch
+                  v-model="row.status"
+                  :active-value="1"
+                  :inactive-value="0"
+                  active-text="上架"
+                  inactive-text="下架"
+                  @change="handleProductStatusChange(row)"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column prop="createTime" label="创建时间" width="180" />
+            <el-table-column label="操作" width="180" fixed="right">
+              <template #default="{ row }">
+                <el-button
+                  type="primary"
+                  size="small"
+                  text
+                  @click="goToProductEdit(row.id)"
+                >
+                  编辑
+                </el-button>
+                <el-button
+                  type="danger"
+                  size="small"
+                  text
+                  @click="handleProductDelete(row)"
+                >
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <!-- 分页 -->
+          <el-pagination
+            v-if="productTotal > 0"
+            v-model:current-page="productCurrentPage"
+            v-model:page-size="productPageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            :total="productTotal"
+            layout="total, sizes, prev, pager, next, jumper"
+            @update:current-page="handleProductPageChange"
+            @update:page-size="handleProductPageSizeChange"
             class="pagination"
           />
         </el-card>
@@ -1000,6 +1147,203 @@
         class="pagination"
       />
     </el-dialog>
+
+    <!-- 商品表单弹窗 -->
+    <el-dialog
+      v-model="productDialogVisible"
+      :title="productDialogMode === 'create' ? '新增商品' : '编辑商品'"
+      width="800px"
+      @close="resetProductForm"
+      class="product-dialog"
+    >
+      <el-form
+        ref="productFormRef"
+        :model="productFormData"
+        :rules="productFormRules"
+        label-width="100px"
+        class="product-form"
+      >
+        <!-- 基本信息 -->
+        <div class="form-section">
+          <h4 class="section-title">基本信息</h4>
+          <el-form-item label="商品名称" prop="name">
+            <el-input
+              v-model="productFormData.name"
+              placeholder="请输入商品名称"
+              maxlength="100"
+              show-word-limit
+            />
+          </el-form-item>
+          <el-form-item label="商品副标题">
+            <el-input
+              v-model="productFormData.subtitle"
+              placeholder="请输入商品副标题"
+              maxlength="200"
+              show-word-limit
+            />
+          </el-form-item>
+          <el-form-item label="品牌">
+            <el-input
+              v-model="productFormData.brand"
+              placeholder="请输入商品品牌"
+              maxlength="50"
+            />
+          </el-form-item>
+          <el-form-item label="商品分类" prop="categoryId">
+            <el-select
+              v-model="productFormData.categoryId"
+              placeholder="请选择商品分类"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="category in categoryOptions"
+                :key="category.id"
+                :label="category.name"
+                :value="category.id"
+              />
+            </el-select>
+          </el-form-item>
+        </div>
+
+        <!-- 价格库存 -->
+        <div class="form-section">
+          <h4 class="section-title">价格库存</h4>
+          <el-form-item label="原价">
+            <el-input-number
+              v-model="productFormData.originalPrice"
+              :min="0"
+              :precision="2"
+              :step="0.01"
+              placeholder="原价"
+              controls-position="right"
+            />
+          </el-form-item>
+          <el-form-item label="售价" prop="price">
+            <el-input-number
+              v-model="productFormData.price"
+              :min="0"
+              :precision="2"
+              :step="0.01"
+              placeholder="售价"
+              controls-position="right"
+            />
+          </el-form-item>
+          <el-form-item label="库存" prop="stock">
+            <el-input-number
+              v-model="productFormData.stock"
+              :min="0"
+              :precision="0"
+              placeholder="库存数量"
+              controls-position="right"
+            />
+          </el-form-item>
+        </div>
+
+        <!-- 商品图片 -->
+        <div class="form-section">
+          <h4 class="section-title">商品图片</h4>
+          <el-form-item label="商品图片">
+            <div class="images-row">
+              <!-- 主图上传 -->
+              <div class="main-image-section">
+                <div class="main-image-label">主图</div>
+                <el-upload
+                  class="main-image-uploader"
+                  :show-file-list="false"
+                  :before-upload="handleMainImageUpload"
+                  :http-request="() => {}"
+                  accept="image/jpeg,image/jpg,image/png,image/gif"
+                >
+                  <div v-if="productFormData.image" class="preview-wrapper">
+                    <el-image
+                      :src="productFormData.image"
+                      fit="cover"
+                      class="main-image-preview"
+                      :preview-src-list="[productFormData.image]"
+                    />
+                    <div class="preview-mask">
+                      <el-icon><ZoomIn /></el-icon>
+                      <span>点击预览</span>
+                    </div>
+                  </div>
+                  <div v-else class="upload-placeholder">
+                    <el-icon class="upload-icon"><Plus /></el-icon>
+                    <div>上传</div>
+                  </div>
+                </el-upload>
+                <el-button
+                  v-if="productFormData.image"
+                  type="danger"
+                  size="small"
+                  @click="removeMainImage"
+                  class="remove-btn"
+                >
+                  删除
+                </el-button>
+              </div>
+
+              <!-- 分隔线 -->
+              <el-divider direction="vertical" style="height: 120px" />
+
+              <!-- 多图上传 -->
+              <div class="multiple-images-section">
+                <div class="main-image-label">图片库</div>
+                <el-upload
+                  class="images-uploader"
+                  :file-list="imageFileList"
+                  :on-preview="() => {}"
+                  :on-remove="handleImageRemove"
+                  :before-upload="handleImagesUpload"
+                  :http-request="() => {}"
+                  list-type="picture-card"
+                  accept="image/jpeg,image/jpg,image/png,image/gif"
+                  multiple
+                >
+                  <el-icon><Plus /></el-icon>
+                </el-upload>
+              </div>
+            </div>
+            <div class="upload-tip">支持 jpg、png、gif 格式，文件大小不超过 5MB</div>
+          </el-form-item>
+        </div>
+
+        <!-- 商品描述 -->
+        <div class="form-section">
+          <h4 class="section-title">商品描述</h4>
+          <el-form-item label="商品描述">
+            <el-input
+              v-model="productFormData.description"
+              type="textarea"
+              :rows="4"
+              placeholder="请输入商品详细描述"
+              maxlength="2000"
+              show-word-limit
+            />
+          </el-form-item>
+        </div>
+
+        <!-- 状态 -->
+        <div class="form-section">
+          <h4 class="section-title">状态</h4>
+          <el-form-item label="上架状态">
+            <el-switch
+              v-model="productFormData.status"
+              :active-value="1"
+              :inactive-value="0"
+              active-text="上架"
+              inactive-text="下架"
+            />
+          </el-form-item>
+        </div>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="productDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="productSubmitting" @click="handleProductSubmit">
+          {{ productDialogMode === 'create' ? '创建' : '保存' }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -1018,7 +1362,10 @@ import {
   CircleCheckFilled,
   Select,
   TrendCharts,
-  Plus
+  Plus,
+  Box,
+  Refresh,
+  ZoomIn
 } from '@element-plus/icons-vue'
 import axios from '@/axios'
 import {
@@ -1028,7 +1375,15 @@ import {
   updateCouponTemplateStatus,
   deleteCouponTemplate,
   getCouponStatistics,
-  getCouponUsageLogs
+  getCouponUsageLogs,
+  getProductListAdmin,
+  getProductDetailAdmin,
+  createProduct,
+  updateProduct,
+  updateProductStatus,
+  deleteProduct,
+  uploadImage,
+  getCategoryTree
 } from '@/api/manager'
 
 const router = useRouter()
@@ -1039,6 +1394,7 @@ const activeMenu = ref('orders')
 // 页面标题
 const pageTitle = computed(() => {
   if (activeMenu.value === 'orders') return '订单管理'
+  if (activeMenu.value === 'products') return '商品管理'
   if (activeMenu.value === 'users') return '用户管理'
   if (activeMenu.value === 'points-exchange') return '积分兑换订单管理'
   if (activeMenu.value === 'coupons') return '优惠券管理'
@@ -1139,6 +1495,39 @@ const couponLogsPageSize = ref(10)
 const couponLogsTotal = ref(0)
 const currentCouponTemplateId = ref(null)
 
+// ==================== 商品管理相关 ====================
+const products = ref([])
+const productLoading = ref(false)
+const productCurrentPage = ref(1)
+const productPageSize = ref(10)
+const productTotal = ref(0)
+const productSearch = ref({
+  name: '',
+  categoryId: null,
+  status: null
+})
+const categoryOptions = ref([])
+
+// 商品表单相关
+const productDialogVisible = ref(false)
+const productDialogMode = ref('create')
+const productFormRef = ref(null)
+const productSubmitting = ref(false)
+const imageFileList = ref([])
+const productFormData = ref({
+  name: '',
+  subtitle: '',
+  description: '',
+  originalPrice: null,
+  price: null,
+  stock: 0,
+  image: '',
+  images: [],
+  categoryId: null,
+  brand: '',
+  status: 0
+})
+
 // 表单验证规则
 const couponFormRules = {
   name: [
@@ -1215,6 +1604,25 @@ const couponFormRules = {
   ]
 }
 
+// 商品表单验证规则
+const productFormRules = {
+  name: [
+    { required: true, message: '请输入商品名称', trigger: 'blur' },
+    { min: 2, max: 100, message: '长度在 2 到 100 个字符', trigger: 'blur' }
+  ],
+  price: [
+    { required: true, message: '请输入商品售价', trigger: 'blur' },
+    { type: 'number', min: 0, message: '售价不能为负数', trigger: 'blur' }
+  ],
+  stock: [
+    { required: true, message: '请输入库存数量', trigger: 'blur' },
+    { type: 'number', min: 0, message: '库存不能为负数', trigger: 'blur' }
+  ],
+  categoryId: [
+    { required: true, message: '请选择商品分类', trigger: 'change' }
+  ]
+}
+
 // ==================== 菜单方法 ====================
 const handleMenuSelect = (key) => {
   if (key === 'exit') {
@@ -1223,6 +1631,9 @@ const handleMenuSelect = (key) => {
     activeMenu.value = key
     if (key === 'orders' && orders.value.length === 0) {
       loadOrders(1)
+    } else if (key === 'products' && products.value.length === 0) {
+      loadCategories()
+      loadProducts(1)
     } else if (key === 'users' && users.value.length === 0) {
       loadUsers(1)
     } else if (key === 'points-exchange' && exchanges.value.length === 0) {
@@ -1754,6 +2165,299 @@ const loadCouponUsageLogs = async () => {
   }
 }
 
+// ==================== 商品管理方法 ====================
+const loadCategories = async () => {
+  try {
+    const response = await getCategoryTree()
+    if (response.data && response.data.success) {
+      // 扁平化分类树，获取所有分类
+      const flattenCategories = (categories) => {
+        let result = []
+        categories.forEach(cat => {
+          result.push(cat)
+          if (cat.children && cat.children.length > 0) {
+            result = result.concat(flattenCategories(cat.children))
+          }
+        })
+        return result
+      }
+      categoryOptions.value = flattenCategories(response.data.data || [])
+    }
+  } catch (err) {
+    console.error('加载分类失败:', err)
+  }
+}
+
+const loadProducts = async (page = 1) => {
+  productLoading.value = true
+  try {
+    const params = {
+      pageNum: page,
+      pageSize: productPageSize.value,
+      name: productSearch.value.name || undefined,
+      categoryId: productSearch.value.categoryId || undefined,
+      status: productSearch.value.status !== null ? productSearch.value.status : undefined
+    }
+
+    // 移除 undefined 参数
+    Object.keys(params).forEach(key => params[key] === undefined && delete params[key])
+
+    const response = await getProductListAdmin(params)
+    if (response.data && response.data.success) {
+      const data = response.data.data
+      products.value = data.records || []
+      productTotal.value = data.total || 0
+      productCurrentPage.value = page
+    }
+  } catch (err) {
+    console.error('加载商品失败:', err)
+    ElMessage.error('加载商品失败')
+  } finally {
+    productLoading.value = false
+  }
+}
+
+const resetProductSearch = () => {
+  productSearch.value = {
+    name: '',
+    categoryId: null,
+    status: null
+  }
+  productCurrentPage.value = 1
+  loadProducts(1)
+}
+
+const handleProductPageChange = (page) => {
+  productCurrentPage.value = page
+  loadProducts(page)
+}
+
+const handleProductPageSizeChange = (size) => {
+  productPageSize.value = size
+  productCurrentPage.value = 1
+  loadProducts(1)
+}
+
+const handleProductStatusChange = async (row) => {
+  try {
+    await updateProductStatus(row.id, row.status)
+    ElMessage.success('商品状态已更新')
+  } catch (err) {
+    console.error('更新状态失败:', err)
+    ElMessage.error('更新状态失败')
+    // 恢复原状态
+    row.status = row.status === 1 ? 0 : 1
+  }
+}
+
+const handleProductDelete = (row) => {
+  ElMessageBox.confirm(
+    `确认删除商品"${row.name}"吗？删除后不可恢复。`,
+    '删除确认',
+    {
+      confirmButtonText: '确认删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      await deleteProduct(row.id)
+      ElMessage.success('删除成功')
+      loadProducts(productCurrentPage.value)
+    } catch (err) {
+      console.error('删除失败:', err)
+      ElMessage.error('删除失败')
+    }
+  }).catch(() => {})
+}
+
+const goToProductEdit = async (id) => {
+  productDialogMode.value = 'edit'
+  productDialogVisible.value = true
+  await loadProductDetail(id)
+}
+
+const goToProductNew = () => {
+  productDialogMode.value = 'create'
+  productDialogVisible.value = true
+  resetProductForm()
+}
+
+const loadProductDetail = async (id) => {
+  try {
+    const response = await getProductDetailAdmin(id)
+    if (response.data && response.data.success) {
+      const data = response.data.data
+      productFormData.value = {
+        id: data.id,
+        name: data.name || '',
+        subtitle: data.subtitle || '',
+        description: data.description || '',
+        originalPrice: data.originalPrice || null,
+        price: data.price || null,
+        stock: data.stock || 0,
+        image: data.image || '',
+        images: data.images || [],
+        categoryId: data.categoryId || null,
+        brand: data.brand || '',
+        status: data.status ?? 0
+      }
+      updateImageFileList()
+    }
+  } catch (err) {
+    console.error('加载商品详情失败:', err)
+    ElMessage.error('加载商品详情失败')
+  }
+}
+
+const resetProductForm = () => {
+  productFormData.value = {
+    name: '',
+    subtitle: '',
+    description: '',
+    originalPrice: null,
+    price: null,
+    stock: 0,
+    image: '',
+    images: [],
+    categoryId: null,
+    brand: '',
+    status: 0
+  }
+  imageFileList.value = []
+  productFormRef.value?.clearValidate()
+}
+
+const updateImageFileList = () => {
+  imageFileList.value = productFormData.value.images.map((url, index) => ({
+    name: `image_${index + 1}`,
+    url: url
+  }))
+}
+
+const handleMainImageUpload = async (file) => {
+  console.log('开始上传主图:', file.name, file.type, file.size)
+
+  // 验证文件类型
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
+  if (!allowedTypes.includes(file.type)) {
+    ElMessage.error('只支持 JPG、PNG、GIF 格式的图片')
+    return false
+  }
+
+  // 验证文件大小
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('图片大小不能超过 5MB')
+    return false
+  }
+
+  try {
+    console.log('调用 uploadImage API...')
+    const response = await uploadImage(file, 'products')
+    console.log('上传响应完整数据:', response)
+    console.log('响应状态:', response.status)
+    console.log('响应数据:', response.data)
+
+    if (response.data && response.data.success) {
+      productFormData.value.image = response.data.data.url
+      console.log('图片URL已设置:', productFormData.value.image)
+      ElMessage.success('主图上传成功')
+    } else {
+      console.error('上传失败 - 响应表示失败:', response.data)
+      ElMessage.error(response.data?.message || '上传失败')
+    }
+  } catch (err) {
+    console.error('上传异常:', err)
+    console.error('错误响应:', err.response)
+    console.error('错误消息:', err.message)
+    ElMessage.error('图片上传失败: ' + (err.response?.data?.message || err.message))
+  }
+  // 返回 false 阻止 Element Plus 的默认上传行为
+  return false
+}
+
+const removeMainImage = () => {
+  productFormData.value.image = ''
+}
+
+const handleImagesUpload = async (file) => {
+  // 验证文件类型
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
+  if (!allowedTypes.includes(file.type)) {
+    ElMessage.error('只支持 JPG、PNG、GIF 格式的图片')
+    return false
+  }
+
+  // 验证文件大小
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('图片大小不能超过 5MB')
+    return false
+  }
+
+  try {
+    const response = await uploadImage(file, 'products')
+    console.log('上传响应:', response)
+    if (response.data && response.data.success) {
+      productFormData.value.images.push(response.data.data.url)
+      updateImageFileList()
+      ElMessage.success('图片上传成功')
+    } else {
+      ElMessage.error(response.data?.message || '上传失败')
+    }
+  } catch (err) {
+    console.error('上传失败:', err)
+    ElMessage.error('图片上传失败: ' + (err.response?.data?.message || err.message))
+  }
+  // 返回 false 阻止 Element Plus 的默认上传行为
+  return false
+}
+
+const handleImageRemove = (file) => {
+  const index = imageFileList.value.findIndex(item => item.url === file.url)
+  if (index > -1) {
+    productFormData.value.images.splice(index, 1)
+    updateImageFileList()
+  }
+}
+
+const handleProductSubmit = async () => {
+  const valid = await productFormRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  productSubmitting.value = true
+  try {
+    const data = {
+      ...productFormData.value,
+      images: productFormData.value.images.join(',')
+    }
+
+    if (productDialogMode.value === 'create') {
+      await createProduct(data)
+      ElMessage.success('商品创建成功')
+    } else {
+      await updateProduct(productFormData.value.id, data)
+      ElMessage.success('商品更新成功')
+    }
+    productDialogVisible.value = false
+    loadProducts(productCurrentPage.value)
+  } catch (err) {
+    console.error('提交失败:', err)
+    if (err.response && err.response.data && err.response.data.message) {
+      ElMessage.error(err.response.data.message)
+    } else {
+      ElMessage.error(productDialogMode.value === 'create' ? '创建失败' : '更新失败')
+    }
+  } finally {
+    productSubmitting.value = false
+  }
+}
+
+const getStockClass = (stock) => {
+  if (stock <= 0) return 'stock-empty'
+  if (stock < 10) return 'stock-low'
+  return ''
+}
+
 // ==================== 通用方法 ====================
 const goBack = () => {
   router.go(-1)
@@ -1879,6 +2583,7 @@ onMounted(() => {
 /* 列表卡片 */
 .order-list-card,
 .user-list-card,
+.product-list-card,
 .table-card {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -1905,6 +2610,69 @@ onMounted(() => {
 
 .points-value {
   color: #ff6a00;
+  font-weight: 600;
+}
+
+/* 商品管理样式 */
+.product-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-thumb {
+  width: 50px;
+  height: 50px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.product-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-name {
+  font-weight: 500;
+  color: #303133;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-subtitle {
+  font-size: 12px;
+  color: #909399;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.price {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f56c6c;
+}
+
+.original-price {
+  font-size: 12px;
+  color: #909399;
+  text-decoration: line-through;
+}
+
+.stock-empty {
+  color: #f56c6c;
+  font-weight: 600;
+}
+
+.stock-low {
+  color: #e6a23c;
   font-weight: 600;
 }
 
@@ -2117,5 +2885,177 @@ onMounted(() => {
   :deep(.el-table) {
     font-size: 12px;
   }
+}
+
+/* 商品表单弹窗样式 */
+.form-section {
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  margin: 0 0 15px 0;
+}
+
+.upload-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.main-image-uploader {
+  width: 100px;
+  height: 100px;
+}
+
+.preview-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.main-image-preview {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.preview-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.preview-wrapper:hover .preview-mask {
+  opacity: 1;
+}
+
+.upload-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #d9d9d9;
+  border-radius: 6px;
+  background: #fafafa;
+  color: #8c8c8c;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.upload-placeholder:hover {
+  border-color: #409eff;
+  color: #409eff;
+}
+
+.upload-icon {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.remove-btn {
+  width: fit-content;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #909399;
+}
+
+/* 图片水平布局 */
+.images-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.main-image-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.multiple-images-section {
+  flex: 1;
+}
+
+.main-image-label {
+  font-size: 13px;
+  color: #606266;
+  font-weight: 500;
+}
+
+.images-uploader {
+  width: 100%;
+}
+
+:deep(.el-upload-list--picture-card) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:deep(.el-upload--picture-card) {
+  width: 90px;
+  height: 90px;
+}
+
+:deep(.el-upload-list__item) {
+  width: 90px;
+  height: 90px;
+}
+
+/* 商品表单弹窗样式优化 */
+:deep(.product-dialog .el-dialog__body) {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.product-form {
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+
+/* 滚动条样式 */
+.product-form::-webkit-scrollbar,
+:deep(.product-dialog .el-dialog__body::-webkit-scrollbar) {
+  width: 6px;
+}
+
+.product-form::-webkit-scrollbar-thumb,
+:deep(.product-dialog .el-dialog__body::-webkit-scrollbar-thumb) {
+  background-color: #dcdfe6;
+  border-radius: 3px;
+}
+
+.product-form::-webkit-scrollbar-thumb:hover,
+:deep(.product-dialog .el-dialog__body::-webkit-scrollbar-thumb:hover) {
+  background-color: #c0c4cc;
 }
 </style>

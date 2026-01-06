@@ -662,12 +662,12 @@ Authorization: Bearer {token}
 
 **请求参数**:
 
-| 参数名 | 类型 | 必填 | 说明 |
-|--------|------|------|------|
-| pageNum | Integer | 否 | 页码，默认1 |
-| pageSize | Integer | 否 | 每页大小，默认10 |
-| keyword | String | 否 | 搜索关键字 |
-| categoryId | Long | 否 | 分类ID |
+| 参数名 | 类型 | 必填 | 默认值 | 可选范围 | 说明 |
+|--------|------|------|--------|----------|------|
+| pageNum | Integer | 否 | 1 | ≥1 | 页码，从1开始 |
+| pageSize | Integer | 否 | 10 | 1-100 | 每页大小，主页默认使用40条 |
+| keyword | String | 否 | - | - | 搜索关键字（商品名称模糊匹配） |
+| categoryId | Long | 否 | - | - | 分类ID（精确匹配，包含子分类） |
 
 **响应示例**:
 

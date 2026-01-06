@@ -4,6 +4,7 @@
     <file url="file://$PROJECT_DIR$/.idea/queries/Query.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/.idea/queries/Query_1.sql" dialect="Redis" />
     <file url="file://$PROJECT_DIR$/.idea/queries/Query_2.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V12__Rebuild_category_and_product_data.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V5__Add_coupon_tables.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V6__Add_tracking_to_points_exchange.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/mall-backend/src/main/resources/db/migration/V7__Add_experience_fields.sql" dialect="MySQL" />

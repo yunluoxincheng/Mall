@@ -237,10 +237,10 @@ const loadMemberLevelInfo = async (userId) => {
   }
 }
 
-// 加载优惠券数量
+// 加载优惠券数量（只统计可用的优惠券，status=0）
 const loadCouponCount = async (userId) => {
   try {
-    const response = await getMyCoupons('', 1, 1)
+    const response = await getMyCoupons(0, 1, 1) // status=0 只获取未使用的可用优惠券
     if (response.data && response.data.success) {
       userInfo.value.couponCount = response.data.data.total || 0
     }

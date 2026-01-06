@@ -162,7 +162,7 @@ const startHideTimer = () => {
     showPanel.value = false
     hoveredLevel1.value = null
     hoveredLevel2.value = null
-  }, 200)
+  }, 400) // 增加到 400ms，给用户足够时间从一级分类移动到悬浮面板
 }
 
 // 取消隐藏定时器
@@ -274,10 +274,10 @@ onMounted(() => {
 
 /* 三级分类面板 */
 .level3-panel {
-  width: 200px;
+  width: 280px; /* 增加宽度从 200px 到 280px，让长文字有更多空间 */
   padding: 10px;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, 1fr); /* 两列布局 */
   gap: 8px;
   align-content: start;
 }
@@ -289,9 +289,10 @@ onMounted(() => {
   cursor: pointer;
   border-radius: 4px;
   transition: all 0.2s;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal; /* 允许文字换行，不再截断 */
+  word-break: break-all; /* 长单词可以在任意位置断行 */
+  line-height: 1.4; /* 设置行高让多行文字更美观 */
+  text-align: left; /* 左对齐 */
 }
 
 .level3-item:hover {

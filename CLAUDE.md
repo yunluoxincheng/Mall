@@ -148,6 +148,17 @@ All endpoints return `Result<T>` with fields: `success`, `code`, `message`, `tim
 
 ## Development Guidelines
 
+### API Concurrency Limit
+
+**IMPORTANT**: The project has an API concurrency limit of **5 requests**.
+
+When making multiple independent API calls or tool invocations:
+- Maximum 5 concurrent requests in a single message
+- If more than 5 operations are needed, split them across multiple messages
+- This applies to all external API calls, file operations, and tool usage
+
+This limit ensures stable API usage and prevents rate limiting issues.
+
 ### Database Migrations (Flyway)
 
 **IMPORTANT**: This project uses Flyway for database migration management. All database schema changes MUST be done through Flyway migration scripts.
