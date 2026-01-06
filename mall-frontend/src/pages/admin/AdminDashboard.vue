@@ -1772,6 +1772,11 @@ onMounted(() => {
   background-color: #f5f7fa;
 }
 
+.back-btn {
+  border-radius: 50px !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
 /* 左侧菜单栏 */
 .admin-menu {
   width: 200px;

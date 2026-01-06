@@ -123,18 +123,19 @@ export function receiveCoupon(templateId) {
 
 export function getMyCoupons(status = '', pageNum = 1, pageSize = 10) {
     const params = { pageNum, pageSize }
-    if (status) {
+    // 修复：status 可能为 0（未使用），需要用 !== '' 来判断
+    if (status !== '') {
         params.status = status
     }
     return axios.get('/coupon/my', { params })
 }
 
-export function getAvailableCoupons(amount) {
-    return axios.get('/coupon/available', { params: { amount } })
+export function getAvailableCoupons(orderAmount) {
+    return axios.get('/coupon/available', { params: { orderAmount } })
 }
 
-export function calculateCouponDiscount(userCouponId, amount) {
-    return axios.post('/coupon/calculate', { userCouponId, amount })
+export function calculateCouponDiscount(userCouponId, orderAmount) {
+    return axios.post('/coupon/calculate', { userCouponId, orderAmount })
 }
 
 // ==================== 管理端优惠券API ====================

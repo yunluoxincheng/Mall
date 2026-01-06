@@ -1,10 +1,11 @@
-# 规范：后台优惠券管理
+# admin-coupon-management Specification
 
-## ADDED Requirements
-
+## Purpose
+TBD - created by archiving change enhance-coupon-system. Update Purpose after archive.
+## Requirements
 ### Requirement: 优惠券模板管理
 
-系统应当提供后台优惠券模板管理功能，允许管理员创建、编辑、删除和上下架优惠券模板。
+系统 **MUST** 提供后台优惠券模板管理功能，允许管理员创建、编辑、删除和上下架优惠券模板。
 
 #### Scenario: 创建优惠券模板
 
@@ -48,7 +49,7 @@
 
 ### Requirement: 优惠券列表查询
 
-系统应当提供优惠券模板列表查询功能，支持分页、搜索和筛选。
+系统 **MUST** 提供优惠券模板列表查询功能，支持分页、搜索和筛选。
 
 #### Scenario: 分页查询优惠券模板
 
@@ -81,7 +82,7 @@
 
 ### Requirement: 优惠券统计
 
-系统应当提供优惠券统计数据，帮助管理员了解优惠券使用情况。
+系统 **SHALL** 提供优惠券统计数据，帮助管理员了解优惠券使用情况。
 
 #### Scenario: 查看全局优惠券统计
 
@@ -107,7 +108,7 @@
 
 ### Requirement: 优惠券使用记录查询
 
-系统应当提供优惠券使用记录查询功能，方便管理员追溯优惠券使用情况。
+系统 **MUST** 提供优惠券使用记录查询功能，方便管理员追溯优惠券使用情况。
 
 #### Scenario: 查询优惠券使用记录
 
@@ -131,7 +132,7 @@
 
 ### Requirement: 后台管理菜单集成
 
-系统应当在后台管理面板中集成优惠券管理入口。
+系统 **MUST** 在后台管理面板中集成优惠券管理入口。
 
 #### Scenario: 显示优惠券管理菜单
 
@@ -149,7 +150,7 @@
 
 ### Requirement: 优惠券API函数
 
-系统应当提供完整的前端API函数，用于调用后端优惠券管理接口。
+系统 **MUST** 提供完整的前端API函数，用于调用后端优惠券管理接口。
 
 #### Scenario: 调用获取优惠券模板列表API
 
@@ -205,3 +206,4 @@
 **Then** 应当发送 GET 请求到 `/admin/coupon/usage-logs`
 **And** 请求参数包含：pageNum, pageSize, templateId, userId
 **And** 返回分页的使用记录数据
+

@@ -87,10 +87,27 @@ CREATE TABLE IF NOT EXISTS `coupon_usage_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='优惠券使用记录表';
 
 -- 为积分兑换商品表添加类型字段（支持兑换优惠券）
-ALTER TABLE `points_product`
-ADD COLUMN `product_type` TINYINT DEFAULT 1 COMMENT '商品类型 1-实物商品 2-优惠券' AFTER `name`,
-ADD COLUMN `relation_id` BIGINT DEFAULT 0 COMMENT '关联ID（优惠券时关联优惠券模板ID）' AFTER `product_type`,
-ADD INDEX idx_product_type (`product_type`);
+-- 使用预处理语句实现幂等性，无需 DELIMITER
+SET @sql = CONCAT('ALTER TABLE `points_product` ADD COLUMN `product_type` TINYINT DEFAULT 1 COMMENT ''商品类型 1-实物商品 2-优惠券'' AFTER `name`');
+SET @check = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'points_product' AND column_name = 'product_type');
+SET @sql = IF(@check = 0, @sql, 'SELECT ''Column product_type already exists'' AS message');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = CONCAT('ALTER TABLE `points_product` ADD COLUMN `relation_id` BIGINT DEFAULT 0 COMMENT ''关联ID（优惠券时关联优惠券模板ID）'' AFTER `product_type`');
+SET @check = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'points_product' AND column_name = 'relation_id');
+SET @sql = IF(@check = 0, @sql, 'SELECT ''Column relation_id already exists'' AS message');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = 'ALTER TABLE `points_product` ADD INDEX idx_product_type (`product_type`)';
+SET @check = (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'points_product' AND index_name = 'idx_product_type');
+SET @sql = IF(@check = 0, @sql, 'SELECT ''Index idx_product_type already exists'' AS message');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- 插入测试优惠券模板数据
 INSERT INTO `coupon_template` (`name`, `type`, `discount_amount`, `discount_percentage`, `max_discount`, `min_amount`, `total_count`, `start_time`, `end_time`, `status`, `description`, `sort_order`)
@@ -103,7 +120,23 @@ VALUES
 ON DUPLICATE KEY UPDATE id=id;
 
 -- 为订单表添加优惠券相关字段
-ALTER TABLE `orders`
-ADD COLUMN `user_coupon_id` BIGINT DEFAULT NULL COMMENT '使用的用户优惠券ID' AFTER `status`,
-ADD COLUMN `coupon_discount` DECIMAL(10,2) DEFAULT 0 COMMENT '优惠券优惠金额' AFTER `user_coupon_id`,
-ADD INDEX idx_user_coupon_id (`user_coupon_id`);
+SET @sql = CONCAT('ALTER TABLE `orders` ADD COLUMN `user_coupon_id` BIGINT DEFAULT NULL COMMENT ''使用的用户优惠券ID'' AFTER `status`');
+SET @check = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'user_coupon_id');
+SET @sql = IF(@check = 0, @sql, 'SELECT ''Column user_coupon_id already exists'' AS message');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = CONCAT('ALTER TABLE `orders` ADD COLUMN `coupon_discount` DECIMAL(10,2) DEFAULT 0 COMMENT ''优惠券优惠金额'' AFTER `user_coupon_id`');
+SET @check = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'coupon_discount');
+SET @sql = IF(@check = 0, @sql, 'SELECT ''Column coupon_discount already exists'' AS message');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = 'ALTER TABLE `orders` ADD INDEX idx_user_coupon_id (`user_coupon_id`)';
+SET @check = (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'orders' AND index_name = 'idx_user_coupon_id');
+SET @sql = IF(@check = 0, @sql, 'SELECT ''Index idx_user_coupon_id already exists'' AS message');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;

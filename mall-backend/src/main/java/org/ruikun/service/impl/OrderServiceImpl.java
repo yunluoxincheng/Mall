@@ -33,6 +33,12 @@ public class OrderServiceImpl implements IOrderService {
     private final org.ruikun.service.IPointsService pointsService;
     private final org.ruikun.service.IPriceService priceService;
     private final org.ruikun.service.ICouponService couponService;
+    private final org.ruikun.service.IMemberService memberService;
+
+    /**
+     * 经验值规则配置
+     */
+    private static final int EXPERIENCE_PER_YUAN = 1; // 每消费1元获得1经验值
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -228,8 +234,14 @@ public class OrderServiceImpl implements IOrderService {
         order.setStatus(3);
         orderMapper.updateById(order);
 
-        // 订单完成后增加积分
+        // 订单完成后增加积分和经验值
         pointsService.addPointsForOrder(userId, orderId, order.getPayAmount().doubleValue());
+
+        // 计算并增加经验值（基于商品原价，每消费1元获得1经验值）
+        int experience = (int) (order.getTotalAmount().doubleValue() * EXPERIENCE_PER_YUAN);
+        if (experience > 0) {
+            memberService.addExperience(userId, experience, "订单完成，商品原价" + order.getTotalAmount() + "元获得" + experience + "经验值");
+        }
     }
 
     private String generateOrderNo() {

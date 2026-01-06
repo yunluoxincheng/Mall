@@ -448,8 +448,8 @@ const loadCouponCount = async () => {
   if (!adminInfo) return
 
   try {
-    // 获取第一页，每页1条，只需要获取总数
-    const response = await getMyCoupons('', 1, 1)
+    // 只获取未使用的优惠券数量（status=0）
+    const response = await getMyCoupons(0, 1, 1)
     if (response.data && response.data.success) {
       userInfo.value.coupons = response.data.data.total || 0
     }
@@ -650,15 +650,8 @@ const goToAdminPanel = () => {
 }
 
 .back-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  transition: all 0.3s ease;
-}
-
-.back-btn:hover {
-  transform: translateX(-3px);
+  border-radius: 50px !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 }
 
 /* 用户信息卡片 */

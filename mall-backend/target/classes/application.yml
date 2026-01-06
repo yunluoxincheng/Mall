@@ -11,6 +11,25 @@ spring:
     username: root
     password: 123456
 
+  # Flyway 数据库迁移配置
+  flyway:
+    enabled: true
+    # 迁移脚本位置
+    locations: classpath:db/migration
+    # 数据库编码
+    encoding: UTF-8
+    # 当发现校验错误时是否自动调用 repair（生产环境建议设置为 false）
+    repair-on-error: false
+    # 当迁移发现数据库非空且含有没有元数据的表时，自动执行基准迁移
+    baseline-on-migrate: true
+    # 基准版本号（默认低于此版本的脚本都会被忽略）
+    baseline-version: 0
+    # 是否允许无序迁移（开发环境可设为 true，生产环境必须 false）
+    out-of-order: false
+    # 迁移前校验 SQL
+    validate-on-migrate: true
+    #禁用clean
+    clean-disabled: true
 
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss

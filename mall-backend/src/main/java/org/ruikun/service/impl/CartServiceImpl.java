@@ -43,10 +43,21 @@ public class CartServiceImpl implements ICartService {
             throw new BusinessException(ResponseCode.PRODUCT_OUT_OF_STOCK, "商品库存不足");
         }
 
-        Cart existCart = cartMapper.getCartByUserIdAndProductId(userId, cartAddDTO.getProductId());
+        // 查找所有记录（包括已删除的）
+        Cart existCart = cartMapper.getCartByUserIdAndProductIdIncludingDeleted(userId, cartAddDTO.getProductId());
+
         if (existCart != null) {
-            cartMapper.updateCartByUserIdAndProductId(userId, cartAddDTO.getProductId(), cartAddDTO.getQuantity());
+            if (existCart.getDeleted() == 1) {
+                // 已删除的记录，使用自定义SQL恢复
+                cartMapper.restoreCart(userId, cartAddDTO.getProductId(),
+                        cartAddDTO.getQuantity(), product.getName(),
+                        product.getImage(), product.getPrice());
+            } else {
+                // 活跃记录，累加数量
+                cartMapper.updateCartByUserIdAndProductId(userId, cartAddDTO.getProductId(), cartAddDTO.getQuantity());
+            }
         } else {
+            // 不存在，插入新记录
             Cart cart = new Cart();
             cart.setUserId(userId);
             cart.setProductId(cartAddDTO.getProductId());

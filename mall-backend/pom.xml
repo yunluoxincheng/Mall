@@ -60,6 +60,17 @@
         </dependency>
 
         <!-- Database -->
+        <!-- Flyway 数据库迁移 -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+            <version>11.20.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+            <version>11.20.0</version>
+        </dependency>
 
         <dependency>
             <groupId>com.mysql</groupId>

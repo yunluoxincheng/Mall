@@ -535,10 +535,26 @@ Authorization: Bearer {token}
     "avatar": "https://example.com/avatar.jpg",
     "gender": 1,
     "points": 100,
+    "experience": 1500,
     "level": 1
   }
 }
 ```
+
+**字段说明**:
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | Long | 用户ID |
+| username | String | 用户名 |
+| nickname | String | 昵称 |
+| email | String | 邮箱 |
+| phone | String | 手机号 |
+| avatar | String | 头像URL |
+| gender | Integer | 性别（0-未知，1-男，2-女） |
+| points | Integer | 积分（可用于兑换商品、优惠券等，可消耗） |
+| experience | Integer | 经验值（用于会员等级提升，不会因兑换商品而减少） |
+| level | Integer | 会员等级 |
 
 ### 修改用户信息
 
@@ -1272,6 +1288,8 @@ Authorization: Bearer {token}
       "levelName": "普通会员",
       "minPoints": 0,
       "maxPoints": 999,
+      "minExperience": 0,
+      "maxExperience": 999,
       "discount": 1.0,
       "icon": "bronze",
       "benefits": "享受基础会员权益"
@@ -1280,21 +1298,85 @@ Authorization: Bearer {token}
 }
 ```
 
+**字段说明**:
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| level | Integer | 等级 |
+| levelName | String | 等级名称 |
+| minPoints | Integer | 所需最小积分（已废弃，仅供参考） |
+| maxPoints | Integer | 所需最大积分（已废弃，仅供参考） |
+| minExperience | Integer | 所需最小经验值 |
+| maxExperience | Integer | 所需最大经验值（null表示最高等级） |
+| discount | BigDecimal | 折扣率（0.85表示85折） |
+| icon | String | 等级图标 |
+| benefits | String | 会员权益描述 |
+
 ### 获取当前会员等级信息
 
 **请求**: `GET /api/member/level`
 
-**说明**: 获取当前用户的会员等级
+**说明**: 获取当前用户的会员等级和经验进度
 
 **权限**: 需认证
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": {
+    "level": 2,
+    "levelName": "铜牌会员",
+    "minPoints": 1000,
+    "maxPoints": 4999,
+    "minExperience": 1000,
+    "maxExperience": 4999,
+    "discount": 0.98,
+    "icon": "silver",
+    "benefits": "享受98折优惠",
+    "currentPoints": 500,
+    "experience": 1500,
+    "experienceToNextLevel": 3500,
+    "isCurrentLevel": true
+  }
+}
+```
+
+**字段说明**:
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| level | Integer | 当前用户等级 |
+| levelName | String | 等级名称 |
+| minExperience | Integer | 当前等级最小经验值 |
+| maxExperience | Integer | 当前等级最大经验值（null表示最高等级） |
+| experience | Integer | 用户当前经验值 |
+| experienceToNextLevel | Integer | 升级到下一等级所需经验值（0表示已是最高级） |
+| currentPoints | Integer | 用户当前积分（可消耗） |
+| isCurrentLevel | Boolean | 是否为当前用户的等级 |
+| discount | BigDecimal | 折扣率 |
 
 ### 获取会员折扣率
 
 **请求**: `GET /api/member/discount`
 
-**说明**: 获取当前用户的会员折扣率
+**说明**: 获取当前用户的会员折扣率（基于经验值等级）
 
 **权限**: 需认证
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": 0.98
+}
+```
 
 ---
 
@@ -1639,7 +1721,7 @@ Authorization: Bearer {token}
 
 | 参数名 | 类型 | 必填 | 说明 |
 |--------|------|------|------|
-| amount | BigDecimal | 是 | 订单金额 |
+| orderAmount | BigDecimal | 是 | 订单金额 |
 
 **响应示例**:
 
@@ -1675,7 +1757,7 @@ Authorization: Bearer {token}
 
 ```bash
 # 查询订单金额200元可用的优惠券
-curl -X GET "http://localhost:8080/api/coupon/available?amount=200" \
+curl -X GET "http://localhost:8080/api/coupon/available?orderAmount=200" \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9..."
 ```
 
@@ -1700,14 +1782,14 @@ Authorization: Bearer {token}
 ```json
 {
   "userCouponId": 100,
-  "amount": 200.00
+  "orderAmount": 200.00
 }
 ```
 
 | 参数名 | 类型 | 必填 | 说明 |
 |--------|------|------|------|
 | userCouponId | Long | 是 | 用户优惠券ID |
-| amount | BigDecimal | 是 | 订单金额（已应用会员折扣后的金额） |
+| orderAmount | BigDecimal | 是 | 订单金额（已应用会员折扣后的金额） |
 
 **响应示例**:
 

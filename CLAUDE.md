@@ -143,6 +143,72 @@ All endpoints return `Result<T>` with fields: `success`, `code`, `message`, `tim
 
 ## Development Guidelines
 
+### Database Migrations (Flyway)
+
+**IMPORTANT**: This project uses Flyway for database migration management. All database schema changes MUST be done through Flyway migration scripts.
+
+**Migration Script Location**: `mall-backend/src/main/resources/db/migration/`
+
+**Naming Convention**:
+- Format: `V{version}__{description}.sql`
+- Version must be incremental: `V1`, `V2`, `V3`...
+- Description uses underscores: `Create_initial_tables`, `Add_coupon_tables`
+- Example: `V9__Add_user_preferences.sql`
+
+**Critical Rules**:
+
+1. **NO DELIMITER Commands**
+   - Flyway uses `;` as statement separator
+   - NEVER use `DELIMITER //` to change separator
+   - DO NOT create stored procedures, triggers, or functions that require DELIMITER
+
+2. **Scripts MUST be Idempotent**
+   - Each script should be safely repeatable
+   - Use `CREATE TABLE IF NOT EXISTS`
+   - Check column/index existence before adding
+   - Use prepared statements for conditional execution
+
+3. **Idempotent Operation Templates**:
+
+   **Add Column**:
+   ```sql
+   SET @sql = CONCAT('ALTER TABLE `table_name` ADD COLUMN `column_name` INT COMMENT ''description''');
+   SET @check = (SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'table_name'
+                   AND column_name = 'column_name');
+   SET @sql = IF(@check = 0, @sql, 'SELECT ''Column already exists'' AS message');
+   PREPARE stmt FROM @sql;
+   EXECUTE stmt;
+   DEALLOCATE PREPARE stmt;
+   ```
+
+   **Add Index**:
+   ```sql
+   SET @sql = 'ALTER TABLE `table_name` ADD INDEX idx_name (`column`)';
+   SET @check = (SELECT COUNT(*) FROM information_schema.statistics
+                 WHERE table_schema = DATABASE()
+                   AND table_name = 'table_name'
+                   AND index_name = 'idx_name');
+   SET @sql = IF(@check = 0, @sql, 'SELECT ''Index already exists'' AS message');
+   PREPARE stmt FROM @sql;
+   EXECUTE stmt;
+   DEALLOCATE PREPARE stmt;
+   ```
+
+**Best Practices**:
+- Each migration script should do one thing
+- Keep scripts simple and clear
+- Add comments explaining the change purpose
+- Avoid stored procedures, triggers, functions
+- Test migrations on a clean database before committing
+
+**Flyway Configuration**:
+- Enabled in `application.yml` under `spring.flyway`
+- Auto-migration on application startup
+- History tracked in `flyway_schema_history` table
+- Baseline enabled for existing databases
+
 ### API Documentation
 **IMPORTANT**: Whenever you create a new Controller or add new API endpoints, you MUST update the API documentation at `mall-backend/docs/API.md`.
 

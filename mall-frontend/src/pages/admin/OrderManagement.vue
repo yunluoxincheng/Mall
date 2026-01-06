@@ -379,6 +379,11 @@ onMounted(() => {
   padding: 20px;
 }
 
+.back-btn {
+  border-radius: 50px !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
 .admin-header {
   background: white;
   padding: 20px;

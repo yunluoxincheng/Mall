@@ -48,13 +48,86 @@
         </el-form>
       </div>
 
+      <!-- 优惠券选择 -->
+      <div class="section coupon-section">
+        <h3 class="section-title">选择优惠券</h3>
+        <div class="coupon-selection">
+          <!-- 不使用优惠券选项 -->
+          <div
+            class="coupon-option no-coupon"
+            :class="{ selected: !selectedCoupon }"
+            @click="selectCoupon(null)"
+          >
+            <el-radio v-model="useCoupon" :label="false">不使用优惠券</el-radio>
+          </div>
+
+          <!-- 加载状态 -->
+          <div v-if="loadingCoupons" class="coupon-loading">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span>加载优惠券中...</span>
+          </div>
+
+          <!-- 优惠券列表 -->
+          <div v-else-if="availableCoupons.length > 0" class="coupon-list">
+            <div
+              v-for="coupon in availableCoupons"
+              :key="coupon.id"
+              class="coupon-card"
+              :class="{
+                selected: selectedCoupon && selectedCoupon.id === coupon.id,
+                disabled: !coupon.available
+              }"
+              @click="coupon.available ? selectCoupon(coupon) : null"
+            >
+              <div class="coupon-left">
+                <div class="coupon-amount">
+                  <span v-if="coupon.type === 2">{{ coupon.discountPercentage }}折</span>
+                  <span v-else>¥{{ coupon.discountAmount }}</span>
+                </div>
+                <div class="coupon-condition" v-if="coupon.minAmount > 0">
+                  满¥{{ coupon.minAmount }}可用
+                </div>
+                <div class="coupon-condition" v-else>
+                  无门槛
+                </div>
+              </div>
+              <div class="coupon-right">
+                <div class="coupon-name">{{ coupon.couponName }}</div>
+                <div class="coupon-type">{{ coupon.typeDesc }}</div>
+                <div class="coupon-validity">
+                  {{ formatDate(coupon.startTime) }} 至 {{ formatDate(coupon.endTime) }}
+                </div>
+                <div v-if="!coupon.available" class="coupon-reason">
+                  {{ coupon.unavailableReason }}
+                </div>
+                <div v-if="coupon.expiringSoon" class="coupon-expiring">
+                  即将过期
+                </div>
+              </div>
+              <el-radio
+                v-model="selectedCouponId"
+                :value="coupon.id"
+                class="coupon-radio"
+                :disabled="!coupon.available"
+              />
+            </div>
+          </div>
+
+          <!-- 无可用优惠券 -->
+          <div v-else class="no-coupons">
+            <p>暂无可用优惠券</p>
+            <el-button type="text" @click="goToCouponCenter">前往优惠券中心领取</el-button>
+          </div>
+        </div>
+      </div>
+
       <!-- 商品清单 -->
       <div class="section goods-section">
         <h3 class="section-title">商品清单</h3>
         <div class="goods-list">
           <div v-for="item in orderItems" :key="item.id" class="goods-item">
-            <el-image 
-              :src="item.image" 
+            <el-image
+              :src="item.image"
               fit="cover"
               class="goods-image"
             >
@@ -80,17 +153,21 @@
           <span class="label">商品总额：</span>
           <span class="value">¥{{ totalAmount }}</span>
         </div>
+        <div class="summary-item" v-if="couponDiscount > 0">
+          <span class="label discount">优惠券优惠：</span>
+          <span class="value discount">-¥{{ couponDiscount }}</span>
+        </div>
         <div class="summary-item total">
           <span class="label">应付金额：</span>
-          <span class="value">¥{{ totalAmount }}</span>
+          <span class="value">¥{{ finalAmount }}</span>
         </div>
       </div>
 
       <!-- 提交按钮 -->
       <div class="submit-section">
         <el-button @click="goBack">返回购物车</el-button>
-        <el-button 
-          type="primary" 
+        <el-button
+          type="primary"
           size="large"
           :loading="loading"
           @click="submitOrder"
@@ -103,15 +180,16 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ShoppingBag, PictureFilled } from '@element-plus/icons-vue'
-import { createOrder } from '@/api/manager'
+import { ShoppingBag, PictureFilled, Loading } from '@element-plus/icons-vue'
+import { createOrder, getAvailableCoupons, calculateCouponDiscount, getMemberDiscount } from '@/api/manager'
 
 const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
+const loadingCoupons = ref(false)
 
 // 收货地址表单
 const addressForm = ref({
@@ -124,18 +202,148 @@ const addressForm = ref({
 // 订单商品列表
 const orderItems = ref([])
 
-// 总金额
+// 商品总额
 const totalAmount = computed(() => {
   const total = orderItems.value.reduce((sum, item) => sum + item.price * item.quantity, 0)
   return total.toFixed(2)
 })
+
+// 会员折扣
+const memberDiscount = ref(0)
+const memberDiscountAmount = computed(() => {
+  if (memberDiscount.value > 0 && memberDiscount.value < 100) {
+    const total = parseFloat(totalAmount.value)
+    return (total * (100 - memberDiscount.value) / 100).toFixed(2)
+  }
+  return '0.00'
+})
+
+// 会员折扣后金额
+const amountAfterMemberDiscount = computed(() => {
+  const total = parseFloat(totalAmount.value)
+  const discount = parseFloat(memberDiscountAmount.value)
+  return (total - discount).toFixed(2)
+})
+
+// 优惠券相关
+const availableCoupons = ref([])
+const selectedCoupon = ref(null)
+const selectedCouponId = ref(null)
+const useCoupon = ref(false)
+const couponDiscount = ref('0.00')
+
+// 最终应付金额
+const finalAmount = computed(() => {
+  const amount = parseFloat(amountAfterMemberDiscount.value)
+  const discount = parseFloat(couponDiscount.value)
+  const final = Math.max(0, amount - discount).toFixed(2)
+  return final
+})
+
+// 格式化日期
+const formatDate = (dateStr) => {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  return `${date.getMonth() + 1}.${date.getDate()}`
+}
+
+// 选择优惠券
+const selectCoupon = async (coupon) => {
+  if (!coupon) {
+    selectedCoupon.value = null
+    selectedCouponId.value = null
+    useCoupon.value = false
+    couponDiscount.value = '0.00'
+    return
+  }
+
+  if (!coupon.available) {
+    return
+  }
+
+  selectedCoupon.value = coupon
+  selectedCouponId.value = coupon.id
+  useCoupon.value = true
+
+  // 计算优惠金额
+  try {
+    const response = await calculateCouponDiscount(coupon.id, parseFloat(amountAfterMemberDiscount.value))
+    if (response.data && response.data.success && response.data.data.available) {
+      couponDiscount.value = response.data.data.discountAmount.toFixed(2)
+    } else {
+      couponDiscount.value = '0.00'
+    }
+  } catch (err) {
+    console.error('计算优惠券优惠失败:', err)
+    couponDiscount.value = '0.00'
+  }
+}
+
+// 加载可用优惠券
+const loadAvailableCoupons = async () => {
+  loadingCoupons.value = true
+  try {
+    const amount = parseFloat(amountAfterMemberDiscount.value)
+    const response = await getAvailableCoupons(amount)
+
+    if (response.data && response.data.success) {
+      const coupons = response.data.data || []
+      // 为每个优惠券添加可用性判断
+      availableCoupons.value = coupons.map(coupon => {
+        const available = true
+        let unavailableReason = ''
+
+        // 检查使用门槛
+        if (coupon.minAmount && amount < coupon.minAmount) {
+          unavailableReason = `订单金额不满${coupon.minAmount}元`
+        }
+
+        return {
+          ...coupon,
+          available,
+          unavailableReason
+        }
+      })
+    }
+  } catch (err) {
+    console.error('加载优惠券失败:', err)
+    availableCoupons.value = []
+  } finally {
+    loadingCoupons.value = false
+  }
+}
+
+// 跳转到优惠券中心
+const goToCouponCenter = () => {
+  router.push('/coupon-center')
+}
+
+// 加载会员折扣
+const loadMemberDiscount = async () => {
+  try {
+    const response = await getMemberDiscount()
+    if (response.data && response.data.success && response.data.data) {
+      memberDiscount.value = response.data.data.discount || 0
+    }
+  } catch (err) {
+    console.error('获取会员折扣失败:', err)
+  }
+}
+
+// 监听商品列表变化，重新加载优惠券
+watch(orderItems, () => {
+  if (orderItems.value.length > 0) {
+    loadMemberDiscount()
+    loadAvailableCoupons()
+  }
+}, { deep: true })
 
 // Get product data from sessionStorage (from cart or buyNow)
 onMounted(() => {
   // Check if there's a buyNowOrder (direct purchase)
   const buyNowData = sessionStorage.getItem('buyNowOrder')
   const cartData = sessionStorage.getItem('checkoutItems')
-  
+
   if (buyNowData) {
     try {
       const orderData = JSON.parse(buyNowData)
@@ -188,13 +396,12 @@ const submitOrder = async () => {
     return
   }
 
-// ... existing code ...
   loading.value = true
   try {
     // Check if this is a direct purchase (buyNow) or cart checkout
     // Direct purchase: orderItems has 'productId' property instead of 'id'
     const isBuyNow = orderItems.value.length > 0 && orderItems.value[0].productId !== undefined
-    
+
     let orderData
     if (isBuyNow) {
       // Direct purchase - create order from product detail
@@ -224,10 +431,15 @@ const submitOrder = async () => {
         remark: addressForm.value.remark
       }
     }
-    
+
+    // 添加优惠券ID（如果选择了）
+    if (selectedCoupon.value) {
+      orderData.userCouponId = selectedCoupon.value.id
+    }
+
     console.log('Create order data:', orderData)
     const response = await createOrder(orderData)
-    
+
     if (response.data && response.data.success) {
       ElMessage.success('订单创建成功！')
       // Clear sessionStorage
@@ -243,6 +455,16 @@ const submitOrder = async () => {
     console.error('Error response data:', err.response?.data)
     console.error('Error response status:', err.response?.status)
     console.error('Error response headers:', err.response?.headers)
+
+    // 处理优惠券失效错误
+    if (err.response?.data?.code === 'COUPON_ALREADY_USED' ||
+        err.response?.data?.code === 'COUPON_EXPIRED') {
+      ElMessage.error('优惠券已失效，请重新选择')
+      loadAvailableCoupons()
+      selectCoupon(null)
+      return
+    }
+
     const errorMsg = err.response?.data?.errors ?
       JSON.stringify(err.response.data.errors) :
       (err.response?.data?.message || err.message)
@@ -331,6 +553,153 @@ const goToHome = () => {
 /* 收货地址 */
 .address-form {
   max-width: 600px;
+}
+
+/* 优惠券选择 */
+.coupon-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.coupon-option {
+  padding: 15px 20px;
+  border: 2px solid #e4e7ed;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.coupon-option:hover {
+  border-color: #409eff;
+}
+
+.coupon-option.selected {
+  border-color: #409eff;
+  background-color: #ecf5ff;
+}
+
+.coupon-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 30px;
+  color: #909399;
+  font-size: 14px;
+}
+
+.coupon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.coupon-card {
+  display: grid;
+  grid-template-columns: 100px 1fr 30px;
+  gap: 15px;
+  padding: 15px;
+  border: 2px solid #e4e7ed;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  background: #fff;
+}
+
+.coupon-card:hover:not(.disabled) {
+  border-color: #409eff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.2);
+}
+
+.coupon-card.selected {
+  border-color: #409eff;
+  background-color: #ecf5ff;
+}
+
+.coupon-card.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: #f5f7fa;
+}
+
+.coupon-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 6px;
+  color: #fff;
+}
+
+.coupon-amount {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.coupon-condition {
+  font-size: 12px;
+  margin-top: 5px;
+  opacity: 0.9;
+}
+
+.coupon-right {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.coupon-name {
+  font-size: 16px;
+  font-weight: bold;
+  color: #303133;
+}
+
+.coupon-type {
+  font-size: 13px;
+  color: #909399;
+}
+
+.coupon-validity {
+  font-size: 12px;
+  color: #c0c4cc;
+}
+
+.coupon-reason {
+  font-size: 12px;
+  color: #f56c6c;
+  margin-top: 5px;
+}
+
+.coupon-expiring {
+  position: absolute;
+  top: 10px;
+  right: 50px;
+  padding: 2px 8px;
+  background-color: #f56c6c;
+  color: #fff;
+  font-size: 11px;
+  border-radius: 10px;
+}
+
+.coupon-radio {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 5px;
+}
+
+.no-coupons {
+  text-align: center;
+  padding: 40px 20px;
+  color: #909399;
+}
+
+.no-coupons p {
+  margin: 0 0 15px 0;
+  font-size: 14px;
 }
 
 /* 商品清单 */
@@ -425,6 +794,11 @@ const goToHome = () => {
   color: #ff6b6b;
 }
 
+.summary-item .label.discount,
+.summary-item .value.discount {
+  color: #67c23a;
+}
+
 /* 提交按钮 */
 .submit-section {
   display: flex;
@@ -454,6 +828,15 @@ const goToHome = () => {
   .section {
     padding: 15px;
     margin-bottom: 15px;
+  }
+
+  .coupon-card {
+    grid-template-columns: 80px 1fr;
+    gap: 10px;
+  }
+
+  .coupon-radio {
+    display: none;
   }
 
   .goods-item {

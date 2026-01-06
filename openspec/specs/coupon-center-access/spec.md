@@ -1,10 +1,11 @@
-# 规范：优惠券中心访问入口
+# coupon-center-access Specification
 
-## ADDED Requirements
-
+## Purpose
+TBD - created by archiving change enhance-coupon-system. Update Purpose after archive.
+## Requirements
 ### Requirement: 个人中心优惠券资产跳转
 
-系统应当在个人中心页面提供优惠券资产项的点击跳转功能，允许用户快速访问优惠券中心。
+系统 **SHALL** 在个人中心页面提供优惠券资产项的点击跳转功能，允许用户快速访问优惠券中心。
 
 #### Scenario: 从个人中心跳转到优惠券中心
 
@@ -22,7 +23,7 @@
 
 ### Requirement: 优惠券中心路由配置
 
-系统应当正确配置优惠券中心路由，确保用户可以访问。
+系统 **SHALL** 正确配置优惠券中心路由，确保用户可以访问。
 
 #### Scenario: 通过路由访问优惠券中心
 
@@ -39,3 +40,4 @@
 **Then** 应当包含以下元信息：
 - 页面标题: "优惠券中心"
 - 需要认证: true
+

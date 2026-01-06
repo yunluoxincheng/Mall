@@ -33,6 +33,12 @@
         WHERE user_id = #{userId} AND product_id = #{productId} AND deleted = 0
     </select>
 
+    <select id="getCartByUserIdAndProductIdIncludingDeleted" resultMap="BaseResultMap">
+        SELECT * FROM cart
+        WHERE user_id = #{userId} AND product_id = #{productId}
+        LIMIT 1
+    </select>
+
     <update id="batchUpdateSelected">
         UPDATE cart
         SET selected = #{selected}
@@ -49,7 +55,20 @@
         UPDATE cart
         SET quantity = quantity + #{quantity},
             total_price = product_price * (quantity + #{quantity})
-        WHERE user_id = #{userId} AND product_id = #{productId}
+        WHERE user_id = #{userId} AND product_id = #{productId} AND deleted = 0
+    </update>
+
+    <update id="restoreCart">
+        UPDATE cart
+        SET deleted = 0,
+            quantity = #{quantity},
+            total_price = #{productPrice} * #{quantity},
+            product_name = #{productName},
+            product_image = #{productImage},
+            product_price = #{productPrice},
+            selected = 1,
+            update_time = NOW()
+        WHERE user_id = #{userId} AND product_id = #{productId} AND deleted = 1
     </update>
 
 </mapper>

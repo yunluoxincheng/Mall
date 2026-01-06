@@ -27,13 +27,27 @@ public class MemberLevel {
 
     /**
      * 所需最小积分
+     * @deprecated 使用 minExperience 代替经验值等级系统
      */
+    @Deprecated
     private Integer minPoints;
 
     /**
      * 所需最大积分
+     * @deprecated 使用 maxExperience 代替经验值等级系统
      */
+    @Deprecated
     private Integer maxPoints;
+
+    /**
+     * 所需最小经验值
+     */
+    private Integer minExperience;
+
+    /**
+     * 所需最大经验值（NULL表示最高等级）
+     */
+    private Integer maxExperience;
 
     /**
      * 折扣率(0.85表示85折)

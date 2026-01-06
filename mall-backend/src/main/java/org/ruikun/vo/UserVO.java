@@ -16,6 +16,10 @@ public class UserVO {
     private Integer role;
     private Integer status;
     private Integer points;
+    /**
+     * 经验值（用于会员等级提升，不会因兑换商品而减少）
+     */
+    private Integer experience;
     private Integer level;
     private LocalDateTime createTime;
 }

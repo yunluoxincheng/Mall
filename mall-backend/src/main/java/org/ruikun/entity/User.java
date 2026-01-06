@@ -29,7 +29,12 @@ public class User {
 
     private Integer status; // 0-禁用 1-启用
 
-    private Integer points; // 积分
+    private Integer points; // 积分（可用于兑换商品、优惠券等，可消耗）
+
+    /**
+     * 经验值（用于会员等级提升，不会因兑换商品而减少）
+     */
+    private Integer experience;
 
     private Integer level; // 等级
 

@@ -14,6 +14,12 @@ public interface CartMapper extends BaseMapper<Cart> {
     Cart getCartByUserIdAndProductId(@Param("userId") Long userId,
                                      @Param("productId") Long productId);
 
+    /**
+     * 查询所有记录（包括已删除的）
+     */
+    Cart getCartByUserIdAndProductIdIncludingDeleted(@Param("userId") Long userId,
+                                                      @Param("productId") Long productId);
+
     void batchUpdateSelected(@Param("userId") Long userId,
                             @Param("cartIds") List<Long> cartIds,
                             @Param("selected") Boolean selected);
@@ -21,4 +27,14 @@ public interface CartMapper extends BaseMapper<Cart> {
     void updateCartByUserIdAndProductId(@Param("userId") Long userId,
                                         @Param("productId") Long productId,
                                         @Param("quantity") Integer quantity);
+
+    /**
+     * 恢复已删除的购物车记录
+     */
+    void restoreCart(@Param("userId") Long userId,
+                     @Param("productId") Long productId,
+                     @Param("quantity") Integer quantity,
+                     @Param("productName") String productName,
+                     @Param("productImage") String productImage,
+                     @Param("productPrice") java.math.BigDecimal productPrice);
 }

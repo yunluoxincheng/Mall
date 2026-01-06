@@ -61,6 +61,22 @@ public class MemberServiceImpl implements IMemberService {
     }
 
     @Override
+    public MemberLevel getMemberLevelByExperience(Integer experience) {
+        final int actualExperience = experience == null ? 0 : experience;
+
+        LambdaQueryWrapper<MemberLevel> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(MemberLevel::getStatus, 1)
+               .le(MemberLevel::getMinExperience, actualExperience)
+               .and(w -> w.isNull(MemberLevel::getMaxExperience)
+                       .or()
+                       .ge(MemberLevel::getMaxExperience, actualExperience))
+               .orderByDesc(MemberLevel::getMinExperience)
+               .last("LIMIT 1");
+
+        return memberLevelMapper.selectOne(wrapper);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void checkAndUpgradeMember(Long userId) {
         // 获取用户信息
@@ -69,8 +85,9 @@ public class MemberServiceImpl implements IMemberService {
             throw new BusinessException(ResponseCode.USER_NOT_FOUND, "用户不存在");
         }
 
-        // 获取当前积分对应的会员等级
-        MemberLevel targetLevel = getMemberLevelByPoints(user.getPoints());
+        // 获取当前经验值对应的会员等级
+        Integer userExperience = user.getExperience() == null ? 0 : user.getExperience();
+        MemberLevel targetLevel = getMemberLevelByExperience(userExperience);
         if (targetLevel == null) {
             return;
         }
@@ -106,14 +123,15 @@ public class MemberServiceImpl implements IMemberService {
             throw new BusinessException(ResponseCode.USER_NOT_FOUND, "用户不存在");
         }
 
-        // 先检查并自动升级（如果积分足够）
+        // 先检查并自动升级（如果经验值足够）
         checkAndUpgradeMember(userId);
 
         // 重新获取用户信息（可能已升级）
         user = userMapper.selectById(userId);
 
-        // 获取当前积分对应的会员等级
-        MemberLevel memberLevel = getMemberLevelByPoints(user.getPoints());
+        // 获取当前经验值对应的会员等级
+        Integer userExperience = user.getExperience() == null ? 0 : user.getExperience();
+        MemberLevel memberLevel = getMemberLevelByExperience(userExperience);
         if (memberLevel == null) {
             return null;
         }
@@ -124,21 +142,19 @@ public class MemberServiceImpl implements IMemberService {
         vo.setCurrentPoints(user.getPoints());
         vo.setIsCurrentLevel(memberLevel.getLevel().equals(user.getLevel()));
 
-        // 填充经验值相关字段（与积分相同）
-        vo.setExperience(user.getPoints());
-        vo.setMinExperience(memberLevel.getMinPoints());
-        vo.setMaxExperience(memberLevel.getMaxPoints());
+        // 填充经验值相关字段
+        vo.setExperience(userExperience);
+        vo.setMinExperience(memberLevel.getMinExperience());
+        vo.setMaxExperience(memberLevel.getMaxExperience());
 
-        // 计算距离下一等级所需的积分
+        // 计算距离下一等级所需的经验值
         MemberLevel nextLevel = getNextLevel(memberLevel.getLevel());
         if (nextLevel != null) {
-            Integer pointsNeeded = nextLevel.getMinPoints() - user.getPoints();
-            int pointsToNextLevel = pointsNeeded > 0 ? pointsNeeded : 0;
-            vo.setPointsToNextLevel(pointsToNextLevel);
-            vo.setExperienceToNextLevel(pointsToNextLevel);
+            Integer experienceNeeded = nextLevel.getMinExperience() - userExperience;
+            int experienceToNextLevel = experienceNeeded > 0 ? experienceNeeded : 0;
+            vo.setExperienceToNextLevel(experienceToNextLevel);
         } else {
             // 已经是最高等级
-            vo.setPointsToNextLevel(0);
             vo.setExperienceToNextLevel(0);
             vo.setMaxExperience(null); // 最高等级没有上限
         }
@@ -154,8 +170,9 @@ public class MemberServiceImpl implements IMemberService {
             throw new BusinessException(ResponseCode.USER_NOT_FOUND, "用户不存在");
         }
 
-        // 获取会员等级
-        MemberLevel memberLevel = getMemberLevelByPoints(user.getPoints());
+        // 获取会员等级（基于经验值）
+        Integer userExperience = user.getExperience() == null ? 0 : user.getExperience();
+        MemberLevel memberLevel = getMemberLevelByExperience(userExperience);
         if (memberLevel == null) {
             return 1.0; // 无等级，无折扣
         }
@@ -175,5 +192,27 @@ public class MemberServiceImpl implements IMemberService {
                .last("LIMIT 1");
 
         return memberLevelMapper.selectOne(wrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addExperience(Long userId, Integer experience, String source) {
+        if (userId == null || experience == null || experience <= 0) {
+            return;
+        }
+
+        // 获取用户信息
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResponseCode.USER_NOT_FOUND, "用户不存在");
+        }
+
+        // 增加经验值
+        Integer currentExperience = user.getExperience() == null ? 0 : user.getExperience();
+        user.setExperience(currentExperience + experience);
+        userMapper.updateById(user);
+
+        // 检查并升级
+        checkAndUpgradeMember(userId);
     }
 }

@@ -584,19 +584,8 @@ onMounted(() => {
 }
 
 .back-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  transition: all 0.3s ease;
-  color: white;
-  background: rgba(255, 255, 255, 0.2) !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
-}
-
-.back-btn:hover {
-  transform: translateX(-3px);
-  background: rgba(255, 255, 255, 0.3) !important;
+  border-radius: 50px !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 }
 
 .vip-header {
