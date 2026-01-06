@@ -45,4 +45,13 @@ public class CategoryController {
         List<CategoryVO> categories = categoryService.getLevelCategories(level);
         return Result.success(categories);
     }
+
+    /**
+     * 获取分类面包屑路径（从顶级到当前分类）
+     */
+    @GetMapping("/breadcrumb/{id}")
+    public Result<List<CategoryVO>> getCategoryBreadcrumb(@PathVariable Long id) {
+        List<CategoryVO> breadcrumb = categoryService.getCategoryBreadcrumb(id);
+        return Result.success(breadcrumb);
+    }
 }

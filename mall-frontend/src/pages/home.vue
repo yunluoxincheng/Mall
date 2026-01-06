@@ -67,16 +67,13 @@
 
       <!-- 轮播图和分类栏 -->
       <div class="carousel-section">
-        <!-- 左侧分类导航 -->
+        <!-- 左侧分类导航 - 使用悬停式分类组件 -->
         <div class="category-nav">
-          <div 
-            class="category-item" 
-            v-for="(cat, index) in categories" 
-            :key="index"
-            @click="handleCategoryClick(cat)"
-          >
-            {{ cat }}
-          </div>
+          <CategoryHoverNav
+            v-model="selectedCategoryId"
+            mode="navigation"
+            @select="handleCategorySelect"
+          />
         </div>
         <!-- 轮播图和会员中心卡片 -->
         <div class="carousel-content">
@@ -148,7 +145,16 @@
       <!-- 商品展示区 -->
       <div class="products-section">
         <div class="section-title">
-          <h2>热门商品</h2>
+          <div class="title-header">
+            <h2>{{ selectedCategoryId ? '分类商品' : '热门商品' }}</h2>
+            <span
+              v-if="selectedCategoryId"
+              class="clear-filter-btn"
+              @click="clearCategoryFilter"
+            >
+              显示全部
+            </span>
+          </div>
           <el-divider />
         </div>
         
@@ -256,6 +262,7 @@
       Present
     } from '@element-plus/icons-vue'
     import VipCenter from '@/components/VipCenter.vue'
+    import CategoryHoverNav from '@/components/CategoryHoverNav.vue'
 
     const router = useRouter()
     const route = useRoute()
@@ -333,23 +340,21 @@
     ])
     const products = ref([])
 
-    // 分类数据
-    const categories = ref([
-      '电脑配件办公文具',
-      '工业品商业农业定制',
-      '家电手机通信数码',
-      '家具家装家居厨具',
-      '女装男装内衣配饰',
-      '女鞋男鞋运动户外',
-      '汽车珠宝文玩箱包',
-      '食品生鲜酒类健康',
-      '母婴童装玩具宠物'
-    ])
+    // 当前选中的分类ID
+    const selectedCategoryId = ref(null)
 
-    // 分类点击处理
-    const handleCategoryClick = (category) => {
-      ElMessage.info(`点击了分类: ${category}`)
-      // router.push(`/category?name=${category}`)
+    // 分类选择处理 - 在主页筛选商品
+    const handleCategorySelect = (category) => {
+      selectedCategoryId.value = category.id
+      loadProducts()
+      ElMessage.success(`已筛选分类：${category.name}`)
+    }
+
+    // 清除分类筛选
+    const clearCategoryFilter = () => {
+      selectedCategoryId.value = null
+      loadProducts()
+      ElMessage.info('已显示全部商品')
     }
 
     // 轮播图切换处理
@@ -496,19 +501,24 @@
     const loadProducts = async () => {
       loading.value = true
       try {
-        const response = await axios.get('/product/page', {
-          params: {
-            pageNum: 1,
-            pageSize: 12
-          }
-        })
-        
+        const params = {
+          pageNum: 1,
+          pageSize: 12
+        }
+
+        // 如果选中了分类，添加分类筛选条件
+        if (selectedCategoryId.value) {
+          params.categoryId = selectedCategoryId.value
+        }
+
+        const response = await axios.get('/product/page', { params })
+
         console.log('商品列表响应:', response)
-        
+
         if (response.data && response.data.success) {
           const productData = response.data.data
           const productList = productData.records || []
-          
+
           products.value = productList.map(item => ({
             id: item.id,
             name: item.name,
@@ -521,7 +531,7 @@
             stock: item.stock,
             brand: item.brand
           }))
-          
+
           console.log('商品列表加载成功:', products.value.length, '个商品')
         } else {
           ElMessage.error('获取商品列表失败')
@@ -896,7 +906,7 @@
       display: flex;
       gap: 20px;
       position: relative;
-      z-index: 1;
+      z-index: 2001;
     }
 
     .carousel-content {
@@ -982,10 +992,12 @@
       background: #fff;
       border-radius: 16px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      overflow: hidden;
+      overflow: visible;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
+      position: relative;
+      z-index: 1;
     }
 
     .category-item {
@@ -1004,6 +1016,77 @@
       background: linear-gradient(90deg, #fff5f0 0%, #fff 100%);
       color: #ff6a00;
       border-left-color: #ff6a00;
+    }
+
+    /* CategoryHoverNav 组件样式适配 */
+    .category-nav :deep(.category-hover-nav) {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 调整一级分类为纵向布局 */
+    .category-nav :deep(.level1-categories) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 0;
+    }
+
+    /* 分类项样式适配 */
+    .category-nav :deep(.category-item) {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      font-size: 14px;
+      color: #303133;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+      justify-content: flex-start;
+    }
+
+    .category-nav :deep(.category-item:hover) {
+      background: linear-gradient(90deg, #fff5f0 0%, #fff 100%);
+      color: #ff6a00;
+      border-left-color: #ff6a00;
+    }
+
+    .category-nav :deep(.category-item.active) {
+      background: linear-gradient(90deg, #fff5f0 0%, #fff 100%);
+      color: #ff6a00;
+      border-left-color: #ff6a00;
+    }
+
+    /* 悬停面板定位 - 使用绝对定位，放在 carousel-section 级别 */
+    .carousel-section :deep(.category-float-panel) {
+      position: absolute;
+      left: calc(200px + 20px); /* 分类栏宽度 + gap */
+      top: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      max-height: 500px;
+      overflow-y: auto;
+      z-index: 9999;
+      margin-top: 50px; /* 向下偏移，使面板居中对齐分类栏 */
+    }
+
+    /* 二级分类列表样式 */
+    .category-nav :deep(.level2-list) {
+      background: transparent;
+      border-right: none;
+      padding: 10px 0;
+    }
+
+    /* 三级分类面板样式 */
+    .category-nav :deep(.level3-panel) {
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 8px;
     }
 
     /* 轮播图容器 */
@@ -1156,6 +1239,26 @@
       margin-bottom: 10px;
       position: relative;
       display: inline-block;
+    }
+
+    .section-title .title-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .section-title .clear-filter-btn {
+      font-size: 16px;
+      color: #ff6a00;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .section-title .clear-filter-btn:hover {
+      color: #ff8533;
+      text-decoration: underline;
     }
 
     .section-title h2::after {

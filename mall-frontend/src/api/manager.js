@@ -289,3 +289,45 @@ export function deleteAddress(id) {
 export function setDefaultAddress(id) {
     return axios.put(`/address/${id}/default`)
 }
+
+// ==================== 分类模块 API ====================
+
+/**
+ * 获取分类树
+ * @returns {Promise} 返回包含完整三级分类树的数据
+ */
+export function getCategoryTree() {
+    return axios.get('/category/tree')
+}
+
+/**
+ * 获取分类详情
+ * @param {number} id - 分类ID
+ * @returns {Promise} 返回分类详细信息
+ */
+export function getCategoryDetail(id) {
+    return axios.get(`/category/${id}`)
+}
+
+/**
+ * 获取分类面包屑路径
+ * @param {number} id - 分类ID
+ * @returns {Promise} 返回从顶级到当前分类的路径数组
+ */
+export function getCategoryBreadcrumb(id) {
+    return axios.get(`/category/breadcrumb/${id}`)
+}
+
+/**
+ * 按分类获取商品列表
+ * @param {number} categoryId - 分类ID
+ * @param {Object} params - 查询参数
+ * @param {number} params.pageNum - 页码
+ * @param {number} params.pageSize - 每页大小
+ * @returns {Promise} 返回分页商品列表
+ */
+export function getCategoryProducts(categoryId, params = {}) {
+    return axios.get('/product/page', {
+        params: { ...params, categoryId }
+    })
+}

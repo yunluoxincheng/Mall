@@ -13,6 +13,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -178,5 +179,32 @@ public class CategoryServiceImpl implements ICategoryService {
                     return categoryVO;
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<CategoryVO> getCategoryBreadcrumb(Long id) {
+        List<CategoryVO> breadcrumb = new ArrayList<>();
+        buildBreadcrumb(id, breadcrumb);
+        Collections.reverse(breadcrumb);
+        return breadcrumb;
+    }
+
+    /**
+     * 递归构建面包屑路径
+     */
+    private void buildBreadcrumb(Long categoryId, List<CategoryVO> breadcrumb) {
+        Category category = categoryMapper.selectById(categoryId);
+        if (category == null) {
+            throw new BusinessException(ResponseCode.CATEGORY_NOT_FOUND, "分类不存在");
+        }
+
+        CategoryVO categoryVO = new CategoryVO();
+        BeanUtils.copyProperties(category, categoryVO);
+        breadcrumb.add(categoryVO);
+
+        // 如果有父分类且不是顶级分类（parent_id > 0），递归查询父分类
+        if (category.getParentId() != null && category.getParentId() > 0) {
+            buildBreadcrumb(category.getParentId(), breadcrumb);
+        }
     }
 }

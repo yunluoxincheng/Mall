@@ -864,6 +864,61 @@ Authorization: Bearer {token}
 |--------|------|------|
 | level | Integer | 分类级别（1,2,3...） |
 
+### 获取分类面包屑
+
+**请求**: `GET /api/category/breadcrumb/{id}`
+
+**说明**: 获取从顶级分类到当前分类的完整路径（面包屑导航）
+
+**权限**: 公开
+
+**路径参数**:
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| id | Long | 分类ID |
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": [
+    {
+      "id": 1,
+      "name": "电子产品",
+      "level": 1,
+      "icon": "electronics"
+    },
+    {
+      "id": 11,
+      "name": "手机",
+      "level": 2,
+      "parentId": 1
+    },
+    {
+      "id": 111,
+      "name": "智能手机",
+      "level": 3,
+      "parentId": 11
+    }
+  ]
+}
+```
+
+**错误响应**:
+
+```json
+{
+  "success": false,
+  "code": "CATEGORY_NOT_FOUND",
+  "message": "分类不存在",
+  "data": null
+}
+```
+
 ---
 
 ## 购物车模块
