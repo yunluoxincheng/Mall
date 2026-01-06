@@ -153,27 +153,19 @@
       <el-divider />
       <div class="comment-section">
         <h2>用户评价</h2>
-        
-        <!-- 发表评论 -->
-        <div class="post-comment" v-if="userInfo.userId">
-          <el-input
-            v-model="newComment"
-            type="textarea"
-            :rows="4"
-            placeholder="写下你的评价..."
-            maxlength="500"
-            show-word-limit
-          />
-          <div class="rating-row">
-            <span>评分：</span>
-            <el-rate v-model="newRating" />
-            <el-button type="primary" @click="submitComment" style="margin-left: auto;">
-              发表评价
-            </el-button>
-          </div>
+
+        <!-- 评价引导 -->
+        <div class="review-tip" v-if="userInfo.userId">
+          <el-icon color="#409eff" :size="20"><InfoFilled /></el-icon>
+          <span class="tip-text">请从</span>
+          <el-button type="primary" text @click="goToOrders">我的订单</el-button>
+          <span class="tip-text">页面评价已购买的商品</span>
         </div>
         <div v-else class="login-tip">
-          <el-button type="primary" text @click="goToLogin">登录后评价</el-button>
+          <el-icon color="#909399" :size="20"><InfoFilled /></el-icon>
+          <span class="tip-text">请先</span>
+          <el-button type="primary" text @click="goToLogin">登录</el-button>
+          <span class="tip-text">后查看评价</span>
         </div>
 
         <!-- 评论列表 -->
@@ -207,7 +199,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import axios from '@/axios'
 import Cookies from 'js-cookie'
-import { addToCart as addToCartApi, getCommentsByProductId, createComment, toggleFavorite, isFavorited as checkIsFavorited } from '@/api/manager'
+import { addToCart as addToCartApi, getCommentsByProductId, toggleFavorite, isFavorited as checkIsFavorited } from '@/api/manager'
 import { emitFavoriteAdded, emitFavoriteRemoved } from '@/utils/favoriteEvents'
 import {
   ArrowLeft,
@@ -218,7 +210,8 @@ import {
   WarningFilled,
   ShoppingCart,
   UserFilled,
-  Star
+  Star,
+  InfoFilled
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -238,8 +231,6 @@ const userInfo = ref({
 })
 
 // 评论相关
-const newComment = ref('')
-const newRating = ref(5)
 const comments = ref([])
 
 // 收藏相关
@@ -344,7 +335,7 @@ const loadComments = async () => {
       const records = response.data.data?.records || []
       comments.value = records.map(comment => ({
         id: comment.id,
-        username: comment.userName || '匿名用户',
+        username: comment.userNickname || '匿名用户',
         userAvatar: comment.userAvatar || '',
         rating: comment.rating || 5,
         content: comment.content || '',
@@ -357,28 +348,6 @@ const loadComments = async () => {
     console.error('加载评论失败:', err)
     comments.value = []
   }
-}
-
-// 提交评论
-const submitComment = async () => {
-  if (!userInfo.value.userId) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
-    return
-  }
-
-  if (!newComment.value.trim()) {
-    ElMessage.warning('请输入评价内容')
-    return
-  }
-
-  // 提示用户需要先购买商品
-  ElMessage.warning('请先购买并完成订单后才能评价')
-
-  // 跳转到订单页面
-  setTimeout(() => {
-    router.push('/orders')
-  }, 1500)
 }
 
 // 加入购物车
@@ -462,6 +431,11 @@ const goBack = () => {
 // 跳转到登录
 const goToLogin = () => {
   router.push('/login')
+}
+
+// 跳转到订单页面
+const goToOrders = () => {
+  router.push('/orders')
 }
 
 // 检查收藏状态
@@ -819,23 +793,38 @@ onMounted(() => {
   color: #303133;
 }
 
-.post-comment {
-  margin-bottom: 30px;
-}
-
-.rating-row {
+/* 评价引导 */
+.review-tip {
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin-top: 15px;
+  gap: 8px;
+  padding: 15px 20px;
+  background-color: #ecf5ff;
+  border: 1px solid #d9ecff;
+  border-radius: 8px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+
+.review-tip .tip-text {
+  font-size: 14px;
+  color: #606266;
 }
 
 .login-tip {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 30px;
   background-color: #f5f7fa;
   border-radius: 8px;
   margin-bottom: 30px;
+}
+
+.login-tip .tip-text {
+  font-size: 14px;
+  color: #909399;
 }
 
 .comment-list {

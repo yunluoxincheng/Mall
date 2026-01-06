@@ -17,6 +17,7 @@ import PointsExchangeRecords from "@/pages/PointsExchangeRecords.vue"
 import SearchResults from "@/pages/SearchResults.vue"
 import CouponCenter from "@/pages/CouponCenter.vue"
 import Favorites from "@/pages/Favorites.vue"
+import ProfileEdit from "@/pages/ProfileEdit.vue"
 import OrderManagement from "@/pages/admin/OrderManagement.vue"
 import AdminDashboard from "@/pages/admin/AdminDashboard.vue"
 
@@ -74,6 +75,12 @@ const routes = [
         name: "profile",
         component: Profile,
         meta: { title: "我的" }
+    },
+    {
+        path: "/profile/edit",
+        name: "profile-edit",
+        component: ProfileEdit,
+        meta: { title: "个人中心" }
     },
     {
         path: "/product/:id",

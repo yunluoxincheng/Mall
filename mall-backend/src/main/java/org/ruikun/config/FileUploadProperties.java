@@ -12,14 +12,20 @@ import java.util.List;
 public class FileUploadProperties {
 
     /**
-     * 基础存储路径(服务器绝对路径)
+     * 基础存储路径
+     *
+     * 本地开发: E:/mall-uploads
+     * 生产服务器: /data/easymall/uploads
      */
-    private String basePath = "/data/easymall/uploads";
+    private String basePath = "E:/mall-uploads";
 
     /**
      * 访问基础 URL
+     *
+     * 本地开发: http://localhost:8080/uploads
+     * 生产服务器: http://8.134.192.13/uploads
      */
-    private String baseUrl = "http://103.40.14.112/uploads";
+    private String baseUrl = "http://localhost:8080/uploads";
 
     /**
      * 单个文件最大大小(字节)

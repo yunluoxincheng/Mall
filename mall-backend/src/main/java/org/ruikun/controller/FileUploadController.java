@@ -3,6 +3,7 @@ package org.ruikun.controller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.ruikun.common.Result;
+import org.ruikun.config.FileUploadProperties;
 import org.ruikun.enums.ImageType;
 import org.ruikun.service.FileStorageService;
 import org.ruikun.vo.ImageUploadVO;
@@ -21,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class FileUploadController {
 
     private final FileStorageService fileStorageService;
+    private final FileUploadProperties fileUploadProperties;
 
     /**
      * 单图上传
@@ -113,8 +115,8 @@ public class FileUploadController {
      * 从完整 URL 中提取相对路径
      */
     private String extractRelativePath(String fullUrl) {
-        String baseUrl = fileStorageService.getUrl("");
-        if (fullUrl.startsWith(baseUrl)) {
+        String baseUrl = fileUploadProperties.getBaseUrl();
+        if (baseUrl != null && fullUrl.startsWith(baseUrl)) {
             return fullUrl.substring(baseUrl.length() + 1);
         }
         return fullUrl;

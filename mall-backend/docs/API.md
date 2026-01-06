@@ -2638,4 +2638,222 @@ curl -X GET "http://localhost:8080/api/admin/coupon/statistics" \
 
 ---
 
+## 收货地址模块
+
+### 添加收货地址
+
+**请求**: `POST /api/address`
+
+**说明**: 添加新的收货地址
+
+**权限**: 需认证
+
+**请求头**:
+
+```
+Authorization: Bearer {token}
+```
+
+**请求参数**:
+
+```json
+{
+  "receiverName": "张三",
+  "receiverPhone": "13800138000",
+  "province": "北京市",
+  "city": "北京市",
+  "district": "朝阳区",
+  "detailAddress": "某某街道某某号",
+  "isDefault": 1
+}
+```
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| receiverName | String | 是 | 收货人姓名 |
+| receiverPhone | String | 是 | 收货人电话（11位手机号） |
+| province | String | 否 | 省份 |
+| city | String | 否 | 城市 |
+| district | String | 否 | 区/县 |
+| detailAddress | String | 是 | 详细地址 |
+| isDefault | Integer | 否 | 是否默认地址（0-否，1-是），第一个地址自动设为默认 |
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": 1
+}
+```
+
+---
+
+### 获取收货地址列表
+
+**请求**: `GET /api/address/list`
+
+**说明**: 获取当前用户的所有收货地址
+
+**权限**: 需认证
+
+**请求头**:
+
+```
+Authorization: Bearer {token}
+```
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": [
+    {
+      "id": 1,
+      "receiverName": "张三",
+      "receiverPhone": "13800138000",
+      "province": "北京市",
+      "city": "北京市",
+      "district": "朝阳区",
+      "detailAddress": "某某街道某某号",
+      "isDefault": 1,
+      "createTime": "2024-12-23T12:00:00"
+    }
+  ]
+}
+```
+
+**字段说明**:
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | Long | 地址ID |
+| receiverName | String | 收货人姓名 |
+| receiverPhone | String | 收货人电话 |
+| province | String | 省份 |
+| city | String | 城市 |
+| district | String | 区/县 |
+| detailAddress | String | 详细地址 |
+| isDefault | Integer | 是否默认地址 |
+| createTime | LocalDateTime | 创建时间 |
+
+---
+
+### 修改收货地址
+
+**请求**: `PUT /api/address/{id}`
+
+**说明**: 修改指定的收货地址
+
+**权限**: 需认证
+
+**请求头**:
+
+```
+Authorization: Bearer {token}
+```
+
+**路径参数**:
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| id | Long | 地址ID |
+
+**请求参数**:
+
+```json
+{
+  "receiverName": "李四",
+  "receiverPhone": "13900139000",
+  "province": "上海市",
+  "city": "上海市",
+  "district": "浦东新区",
+  "detailAddress": "某某路某某号"
+}
+```
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": null
+}
+```
+
+---
+
+### 删除收货地址
+
+**请求**: `DELETE /api/address/{id}`
+
+**说明**: 删除指定的收货地址
+
+**权限**: 需认证
+
+**请求头**:
+
+```
+Authorization: Bearer {token}
+```
+
+**路径参数**:
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| id | Long | 地址ID |
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": null
+}
+```
+
+---
+
+### 设置默认地址
+
+**请求**: `PUT /api/address/{id}/default`
+
+**说明**: 将指定地址设置为默认收货地址
+
+**权限**: 需认证
+
+**请求头**:
+
+```
+Authorization: Bearer {token}
+```
+
+**路径参数**:
+
+| 参数名 | 类型 | 说明 |
+|--------|------|------|
+| id | Long | 地址ID |
+
+**响应示例**:
+
+```json
+{
+  "success": true,
+  "code": "SUCCESS",
+  "message": "操作成功",
+  "data": null
+}
+```
+
+---
+
 *文档最后更新时间: 2025-12-29*

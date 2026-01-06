@@ -40,7 +40,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             requestURI.startsWith("/api/user/register") ||
             requestURI.startsWith("/api/product/") ||
             requestURI.startsWith("/api/category/") ||
-            requestURI.startsWith("/api/dev/")) {  // 开发工具接口
+            requestURI.startsWith("/api/dev/") ||  // 开发工具接口
+            requestURI.startsWith("/uploads/")) {  // 静态资源（头像、商品图片等）
             filterChain.doFilter(request, response);
             return;
         }

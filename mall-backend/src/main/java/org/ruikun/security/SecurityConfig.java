@@ -43,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/dev/**").permitAll()  // 开发工具接口
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/", "/error", "/actuator/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()  // 上传的静态资源（头像等）
                         // 其他所有请求都需要认证
                         .anyRequest().authenticated()
                 )

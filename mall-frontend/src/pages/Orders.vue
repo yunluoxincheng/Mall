@@ -301,6 +301,87 @@
       </template>
     </el-dialog>
 
+    <!-- 评价弹窗 -->
+    <el-dialog
+      v-model="reviewDialogVisible"
+      title="评价商品"
+      width="700px"
+      :close-on-click-modal="false"
+    >
+      <div v-if="reviewOrder" class="review-dialog-content">
+        <div class="review-order-info">
+          <span>订单号: {{ reviewOrder.orderNo }}</span>
+        </div>
+
+        <div class="review-items-list">
+          <div
+            v-for="(item, itemId) in reviewForm"
+            :key="itemId"
+            class="review-item-card"
+          >
+            <!-- 商品信息 -->
+            <div class="review-product-info">
+              <el-image
+                :src="item.productImage"
+                fit="cover"
+                class="review-product-image"
+              >
+                <template #error>
+                  <div class="image-error">
+                    <el-icon><PictureFilled /></el-icon>
+                  </div>
+                </template>
+              </el-image>
+              <div class="review-product-name">{{ item.productName }}</div>
+              <el-tag v-if="item.submitted" type="success" size="small">已评价</el-tag>
+            </div>
+
+            <!-- 评价表单 -->
+            <div v-if="!item.submitted" class="review-form">
+              <div class="review-rating">
+                <span class="rating-label">评分：</span>
+                <el-rate v-model="item.rating" :colors="['#F56C6C', '#F56C6C', '#F56C6C']" />
+              </div>
+              <div class="review-content">
+                <el-input
+                  v-model="item.content"
+                  type="textarea"
+                  :rows="4"
+                  placeholder="请输入评价内容（5-500字符）"
+                  maxlength="500"
+                  show-word-limit
+                />
+              </div>
+            </div>
+
+            <!-- 已评价显示 -->
+            <div v-else class="review-submitted">
+              <div class="submitted-rating">
+                <span>评分：</span>
+                <el-rate v-model="item.rating" disabled />
+              </div>
+              <div class="submitted-content">
+                {{ item.content }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="review-dialog-footer">
+          <el-button @click="cancelReview">取消</el-button>
+          <el-button
+            type="primary"
+            :loading="reviewSubmitting"
+            @click="submitReview"
+          >
+            提交评价
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <!-- 移动端底部导航栏 -->
     <div class="mobile-nav">
       <div class="mobile-nav-item" :class="{ active: activeMenu === 'home' }" @click="handleMenuSelect('home')">
@@ -334,7 +415,8 @@ import {
   payOrder as payOrderApi,
   confirmOrder as confirmOrderApi,
   deleteOrder as deleteOrderApi,
-  getPointsExchangeRecords
+  getPointsExchangeRecords,
+  createComment
 } from '@/api/manager'
 import { 
   ShoppingBag, 
@@ -420,6 +502,7 @@ const loadOrderData = async () => {
           remark: order.remark,
           items: (order.orderItems || []).map(item => ({
             id: item.id,
+            productId: item.productId,
             name: item.productName,
             spec: item.spec || 'Default',
             price: item.productPrice,
@@ -584,10 +667,105 @@ const handleConfirmReceipt = (order) => {
   })
 }
 
+// 评价相关状态
+const reviewDialogVisible = ref(false)
+const reviewOrder = ref(null)
+const reviewForm = ref({})
+const reviewSubmitting = ref(false)
+
 // 评价
 const handleReview = (order) => {
-  ElMessage.info(`评价订单 ${order.orderNo}`)
-  // TODO: 跳转到评价页面
+  reviewOrder.value = order
+  // 初始化每个商品的评价表单
+  reviewForm.value = {}
+  order.items.forEach(item => {
+    reviewForm.value[item.id] = {
+      orderId: order.id,
+      productId: item.productId,
+      productName: item.name,
+      productImage: item.image,
+      content: '',
+      rating: 5,
+      submitted: false
+    }
+  })
+  reviewDialogVisible.value = true
+}
+
+// 提交评价
+const submitReview = async () => {
+  // 验证表单
+  const unreviewedItems = []
+  for (const [itemId, review] of Object.entries(reviewForm.value)) {
+    if (!review.submitted) {
+      unreviewedItems.push(review)
+    }
+  }
+
+  if (unreviewedItems.length === 0) {
+    ElMessage.warning('请至少评价一个商品')
+    return
+  }
+
+  // 验证每个未提交的评价
+  for (const review of unreviewedItems) {
+    if (!review.content || review.content.trim().length < 5) {
+      ElMessage.warning(`商品"${review.productName}"的评论内容不能少于5个字符`)
+      return
+    }
+    if (!review.rating || review.rating < 1 || review.rating > 5) {
+      ElMessage.warning(`商品"${review.productName}"请选择评分`)
+      return
+    }
+  }
+
+  reviewSubmitting.value = true
+  let successCount = 0
+  let failCount = 0
+
+  try {
+    // 逐个提交评价
+    for (const review of unreviewedItems) {
+      try {
+        await createComment({
+          orderId: review.orderId,
+          productId: review.productId,
+          content: review.content.trim(),
+          rating: review.rating
+        })
+        review.submitted = true
+        successCount++
+      } catch (err) {
+        console.error(`评价商品"${review.productName}"失败:`, err)
+        failCount++
+        // 继续提交其他评价
+      }
+    }
+
+    if (successCount > 0) {
+      ElMessage.success(`成功评价${successCount}个商品`)
+    }
+    if (failCount > 0) {
+      ElMessage.warning(`${failCount}个商品评价失败`)
+    }
+
+    // 如果全部评价成功，关闭弹窗
+    if (failCount === 0) {
+      reviewDialogVisible.value = false
+    }
+  } catch (err) {
+    console.error('提交评价失败:', err)
+    ElMessage.error('提交评价失败: ' + (err.response?.data?.message || err.message))
+  } finally {
+    reviewSubmitting.value = false
+  }
+}
+
+// 取消评价
+const cancelReview = () => {
+  reviewDialogVisible.value = false
+  reviewOrder.value = null
+  reviewForm.value = {}
 }
 
 // 再次购买
@@ -1163,5 +1341,133 @@ onMounted(() => {
 .shipping-address {
   font-size: 14px;
   color: #606266;
+}
+
+/* 评价弹窗样式 */
+.review-dialog-content {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.review-order-info {
+  padding: 10px 15px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.review-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.review-item-card {
+  padding: 15px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid #ebeef5;
+}
+
+.review-product-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px dashed #dcdfe6;
+}
+
+.review-product-image {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.review-product-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.review-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rating-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #606266;
+  min-width: 50px;
+}
+
+.review-content {
+  width: 100%;
+}
+
+.review-submitted {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px;
+  background: #f0f9ff;
+  border-radius: 6px;
+  border-left: 3px solid #67c23a;
+}
+
+.submitted-rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #606266;
+}
+
+.submitted-content {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #303133;
+  padding: 10px;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.review-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* 响应式布局 */
+@media (max-width: 768px) {
+  .review-dialog-content {
+    max-height: 50vh;
+  }
+
+  .review-product-info {
+    flex-wrap: wrap;
+  }
+
+  .review-product-image {
+    width: 50px;
+    height: 50px;
+  }
+
+  .review-product-name {
+    font-size: 14px;
+    flex-basis: 100%;
+  }
 }
 </style>

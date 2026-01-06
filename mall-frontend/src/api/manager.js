@@ -268,3 +268,24 @@ export function getSignInStatus() {
 export function getContinuousDays() {
     return axios.get('/signin/continuous')
 }
+
+// 收货地址模块 API
+export function addAddress(data) {
+    return axios.post('/address', data)
+}
+
+export function getAddressList() {
+    return axios.get('/address/list')
+}
+
+export function updateAddress(id, data) {
+    return axios.put(`/address/${id}`, data)
+}
+
+export function deleteAddress(id) {
+    return axios.delete(`/address/${id}`)
+}
+
+export function setDefaultAddress(id) {
+    return axios.put(`/address/${id}/default`)
+}

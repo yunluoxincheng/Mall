@@ -511,8 +511,7 @@ const goToUserDetail = () => {
     router.push('/login')
     return
   }
-  ElMessage.info('跳转到用户详细信息页面')
-  // router.push('/user/detail')
+  router.push('/profile/edit')
 }
 
 // 返回上一页

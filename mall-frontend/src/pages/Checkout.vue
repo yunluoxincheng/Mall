@@ -22,21 +22,8 @@
       <!-- 收货地址 -->
       <div class="section address-section">
         <h3 class="section-title">收货地址</h3>
-        <el-form :model="addressForm" label-width="100px" class="address-form">
-          <el-form-item label="收货人" required>
-            <el-input v-model="addressForm.receiverName" placeholder="请输入收货人姓名" />
-          </el-form-item>
-          <el-form-item label="联系电话" required>
-            <el-input v-model="addressForm.receiverPhone" placeholder="请输入收货人电话" />
-          </el-form-item>
-          <el-form-item label="收货地址" required>
-            <el-input
-              v-model="addressForm.receiverAddress"
-              type="textarea"
-              :rows="3"
-              placeholder="请输入详细地址"
-            />
-          </el-form-item>
+        <AddressSelector ref="addressSelectorRef" v-model="selectedAddress" />
+        <el-form label-width="100px" class="address-form">
           <el-form-item label="订单备注">
             <el-input
               v-model="addressForm.remark"
@@ -185,6 +172,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ShoppingBag, PictureFilled, Loading } from '@element-plus/icons-vue'
 import { createOrder, getAvailableCoupons, calculateCouponDiscount, getMemberDiscount } from '@/api/manager'
+import AddressSelector from '@/components/AddressSelector.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -193,11 +181,12 @@ const loadingCoupons = ref(false)
 
 // 收货地址表单
 const addressForm = ref({
-  receiverName: '',
-  receiverPhone: '',
-  receiverAddress: '',
   remark: ''
 })
+
+// 地址选择器相关
+const addressSelectorRef = ref(null)
+const selectedAddress = ref(null)
 
 // 订单商品列表
 const orderItems = ref([])
@@ -378,21 +367,28 @@ onMounted(() => {
 
 // 提交订单
 const submitOrder = async () => {
-  // 验证表单
-  if (!addressForm.value.receiverName) {
-    ElMessage.warning('请填写收货人姓名')
+  // 验证地址选择器
+  if (!addressSelectorRef.value) {
+    ElMessage.warning('地址选择器未加载')
     return
   }
-  if (!addressForm.value.receiverPhone) {
-    ElMessage.warning('请填写收货人电话')
+
+  try {
+    await addressSelectorRef.value.validate()
+  } catch (err) {
     return
   }
-  if (!/^1[3-9]\d{9}$/.test(addressForm.value.receiverPhone)) {
+
+  // 获取选中的地址
+  const address = addressSelectorRef.value.getSelectedAddress()
+  if (!address || !address.receiverName || !address.receiverPhone || !address.receiverAddress) {
+    ElMessage.warning('请完善收货地址信息')
+    return
+  }
+
+  // 验证手机号格式
+  if (!/^1[3-9]\d{9}$/.test(address.receiverPhone)) {
     ElMessage.warning('请填写正确的手机号码')
-    return
-  }
-  if (!addressForm.value.receiverAddress) {
-    ElMessage.warning('请填写收货地址')
     return
   }
 
@@ -411,9 +407,9 @@ const submitOrder = async () => {
           quantity: parseInt(item.quantity),
           spec: item.spec || ''
         })),
-        receiverName: addressForm.value.receiverName.trim(),
-        receiverPhone: addressForm.value.receiverPhone.trim(),
-        receiverAddress: addressForm.value.receiverAddress.trim(),
+        receiverName: address.receiverName.trim(),
+        receiverPhone: address.receiverPhone.trim(),
+        receiverAddress: address.receiverAddress.trim(),
         remark: addressForm.value.remark ? addressForm.value.remark.trim() : ''
       }
     } else {
@@ -425,9 +421,9 @@ const submitOrder = async () => {
       }
       orderData = {
         cartIds: cartIds,
-        receiverName: addressForm.value.receiverName.trim(),
-        receiverPhone: addressForm.value.receiverPhone.trim(),
-        receiverAddress: addressForm.value.receiverAddress.trim(),
+        receiverName: address.receiverName.trim(),
+        receiverPhone: address.receiverPhone.trim(),
+        receiverAddress: address.receiverAddress.trim(),
         remark: addressForm.value.remark
       }
     }
