@@ -36,7 +36,9 @@
         <if test="keyword != null and keyword != ''">
             AND (p.name LIKE CONCAT('%', #{keyword}, '%')
                  OR p.subtitle LIKE CONCAT('%', #{keyword}, '%')
-                 OR p.description LIKE CONCAT('%', #{keyword}, '%'))
+                 OR p.description LIKE CONCAT('%', #{keyword}, '%')
+                 OR p.brand LIKE CONCAT('%', #{keyword}, '%')
+                 OR c.name LIKE CONCAT('%', #{keyword}, '%'))
         </if>
         <if test="status != null">
             AND p.status = #{status}
@@ -76,6 +78,12 @@
     <update id="increaseStock">
         UPDATE product
         SET stock = stock + #{quantity}
+        WHERE id = #{productId}
+    </update>
+
+    <update id="increaseSales">
+        UPDATE product
+        SET sales = sales + #{quantity}
         WHERE id = #{productId}
     </update>
 

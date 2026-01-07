@@ -79,4 +79,10 @@
         WHERE id = #{productId}
     </update>
 
+    <update id="increaseSales">
+        UPDATE product
+        SET sales = sales + #{quantity}
+        WHERE id = #{productId}
+    </update>
+
 </mapper>

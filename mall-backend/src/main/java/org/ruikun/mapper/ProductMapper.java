@@ -25,4 +25,6 @@ public interface ProductMapper extends BaseMapper<Product> {
     void decreaseStock(@Param("productId") Long productId, @Param("quantity") Integer quantity);
 
     void increaseStock(@Param("productId") Long productId, @Param("quantity") Integer quantity);
+
+    void increaseSales(@Param("productId") Long productId, @Param("quantity") Integer quantity);
 }

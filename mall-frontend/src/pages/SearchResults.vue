@@ -19,24 +19,24 @@
     <div class="results-info" v-if="searchKeyword && searched">
       <div class="results-header">
         <h2>搜索结果</h2>
-        <span class="results-count">共 <strong>{{ searchResults.length }}</strong> 个商品</span>
+        <span class="results-count">共 <strong>{{ total }}</strong> 个商品</span>
       </div>
       <p class="results-keyword">关键词：<strong>{{ searchKeyword }}</strong></p>
     </div>
 
     <!-- 搜索结果网格 -->
-    <div class="results-grid" v-if="searchResults.length > 0">
-      <el-card 
-        v-for="product in searchResults" 
-        :key="product.id" 
+    <div class="results-grid" v-if="searchResults.length > 0" v-loading="loading">
+      <el-card
+        v-for="product in searchResults"
+        :key="product.id"
         class="product-card"
         shadow="hover"
         @click="goToProductDetail(product.id)"
       >
         <template #header>
           <div class="product-image">
-            <el-image 
-              :src="product.image" 
+            <el-image
+              :src="product.image"
               fit="cover"
               :lazy="true"
             >
@@ -53,7 +53,7 @@
             </el-image>
           </div>
         </template>
-        
+
         <div class="product-info">
           <h3 class="product-name" :title="product.name">{{ product.name }}</h3>
           <div class="product-price">
@@ -65,11 +65,11 @@
             <span>销量: {{ product.sales }}</span>
           </div>
         </div>
-        
+
         <template #footer>
-          <el-button 
-            type="primary" 
-            size="small" 
+          <el-button
+            type="primary"
+            size="small"
             style="width: 100%"
             @click.stop="handleAddToCart(product)"
           >
@@ -78,6 +78,20 @@
           </el-button>
         </template>
       </el-card>
+    </div>
+
+    <!-- 分页 -->
+    <div class="pagination-wrapper" v-if="total > pageSize">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-sizes="[20, 40, 60, 80]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @update:current-page="handlePageChange"
+        @update:page-size="handleSizeChange"
+        background
+      />
     </div>
 
     <!-- 无搜索结果 -->
@@ -114,6 +128,10 @@ const route = useRoute()
 const searchKeyword = ref('')
 const searchResults = ref([])
 const searched = ref(false)
+const loading = ref(false)
+const total = ref(0)
+const currentPage = ref(1)
+const pageSize = ref(40)
 
 // 初始化搜索关键词
 onMounted(() => {
@@ -131,23 +149,25 @@ const performSearch = async () => {
     return
   }
 
+  loading.value = true
   searched.value = true
+  currentPage.value = 1
+
   try {
-    // 这里可以调用后端搜索API，或者从所有商品中过滤
     const response = await axios.get('/product/page', {
       params: {
-        page: 1,
-        pageSize: 30
+        pageNum: 1,
+        pageSize: pageSize.value,
+        keyword: searchKeyword.value.trim()
       }
     })
-    
+
     if (response.data && response.data.success) {
-      const productList = response.data.data.records || []
-      // 根据关键词过滤商品
-      searchResults.value = productList.filter(item => 
-        item.name.includes(searchKeyword.value) || 
-        (item.subtitle && item.subtitle.includes(searchKeyword.value))
-      ).map(item => ({
+      const data = response.data.data
+      const productList = data.records || []
+      total.value = data.total || 0
+
+      searchResults.value = productList.map(item => ({
         id: item.id,
         name: item.name,
         subtitle: item.subtitle,
@@ -158,10 +178,16 @@ const performSearch = async () => {
         sales: item.sales || 0,
         stock: item.stock
       }))
+
+      if (productList.length === 0) {
+        ElMessage.info('未找到相关商品')
+      }
     }
   } catch (err) {
     console.error('搜索失败:', err)
     ElMessage.error('搜索失败')
+  } finally {
+    loading.value = false
   }
 }
 
@@ -198,6 +224,56 @@ const handleAddToCart = async (product) => {
     } else {
       ElMessage.error('加入购物车失败: ' + (err.response?.data?.message || err.message))
     }
+  }
+}
+
+// 页码变化
+const handlePageChange = async (page) => {
+  currentPage.value = page
+  await loadSearchResults()
+}
+
+// 每页数量变化
+const handleSizeChange = async (size) => {
+  pageSize.value = size
+  currentPage.value = 1
+  await loadSearchResults()
+}
+
+// 加载搜索结果（用于分页）
+const loadSearchResults = async () => {
+  loading.value = true
+  try {
+    const response = await axios.get('/product/page', {
+      params: {
+        pageNum: currentPage.value,
+        pageSize: pageSize.value,
+        keyword: searchKeyword.value.trim()
+      }
+    })
+
+    if (response.data && response.data.success) {
+      const data = response.data.data
+      const productList = data.records || []
+      total.value = data.total || 0
+
+      searchResults.value = productList.map(item => ({
+        id: item.id,
+        name: item.name,
+        subtitle: item.subtitle,
+        price: item.price,
+        originalPrice: item.originalPrice,
+        image: item.image || 'https://via.placeholder.com/300x300?text=No+Image',
+        rating: 4.5,
+        sales: item.sales || 0,
+        stock: item.stock
+      }))
+    }
+  } catch (err) {
+    console.error('加载搜索结果失败:', err)
+    ElMessage.error('加载搜索结果失败')
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -494,6 +570,58 @@ const handleAddToCart = async (product) => {
   font-size: 16px !important;
   color: #909399 !important;
   margin-top: 20px;
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+  padding: 30px 20px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.pagination-wrapper :deep(.el-pagination) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-wrapper :deep(.el-pagination__total) {
+  font-size: 14px;
+  color: #606266;
+  font-weight: 500;
+}
+
+.pagination-wrapper :deep(.el-pager li) {
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.pagination-wrapper :deep(.el-pager li.is-active) {
+  background: linear-gradient(135deg, #ff6a00 0%, #ff9500 100%);
+  color: #fff;
+}
+
+.pagination-wrapper :deep(.el-pager li:hover) {
+  background: rgba(255, 106, 0, 0.1);
+}
+
+.pagination-wrapper :deep(.btn-prev),
+.pagination-wrapper :deep(.btn-next) {
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.pagination-wrapper :deep(.btn-prev:hover),
+.pagination-wrapper :deep(.btn-next:hover) {
+  background: rgba(255, 106, 0, 0.1);
+  color: #ff6a00;
 }
 
 @media (max-width: 768px) {

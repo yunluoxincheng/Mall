@@ -90,10 +90,19 @@
               type="success"
               size="small"
               text
-              v-if="row.status === 2"
+              v-if="row.status === 1"
               @click="handleShip(row)"
             >
-              确认已发货
+              发货
+            </el-button>
+            <el-button
+              type="primary"
+              size="small"
+              text
+              v-if="row.status === 2"
+              @click="handleComplete(row)"
+            >
+              完成订单
             </el-button>
             <el-button
               type="danger"
@@ -309,10 +318,35 @@ const handleShip = (order) => {
     }
   ).then(async () => {
     try {
-      await axios.put(`/admin/orders/${order.id}/status`, { status: 3 }, {
+      await axios.put(`/admin/orders/${order.id}/status`, null, {
+        params: { status: 2 }
+      })
+      ElMessage.success('订单已发货')
+      loadOrders(currentPage.value)
+      detailDialogVisible.value = false
+    } catch (err) {
+      console.error('更新订单状态失败:', err)
+      ElMessage.error('更新订单状态失败')
+    }
+  }).catch(() => {})
+}
+
+// 完成订单
+const handleComplete = (order) => {
+  ElMessageBox.confirm(
+    `确认订单 ${order.orderNo} 已完成？`,
+    '完成订单',
+    {
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      await axios.put(`/admin/orders/${order.id}/status`, null, {
         params: { status: 3 }
       })
-      ElMessage.success('订单状态已更新为已完成')
+      ElMessage.success('订单已完成')
       loadOrders(currentPage.value)
       detailDialogVisible.value = false
     } catch (err) {

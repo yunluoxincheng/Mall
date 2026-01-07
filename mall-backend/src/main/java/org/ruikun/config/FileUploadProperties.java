@@ -23,9 +23,9 @@ public class FileUploadProperties {
      * 访问基础 URL
      *
      * 本地开发: http://localhost:8080/uploads
-     * 生产服务器: http://103.40.14.112:34243/uploads
+     * 生产服务器: http://8.134.192.13/uploads
      */
-    private String baseUrl = "http://103.40.14.112:34243/uploads";
+    private String baseUrl = "http://localhost:8080/uploads";
 
     /**
      * 单个文件最大大小(字节)

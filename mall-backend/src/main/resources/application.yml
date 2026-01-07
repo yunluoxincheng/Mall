@@ -74,17 +74,17 @@ jwt:
 # 文件上传配置
 file:
   upload:
-#    # ===== 本地开发配置 =====
-#    # 基础存储路径(本地开发时使用)
-#    base-path: E:/AllProjects/Project1/IDEA/Mall/uploads
-#    # 访问基础 URL(本地开发时使用 - 通过静态资源映射)
-#    base-url: http://localhost:8080/uploads
+    # ===== 本地开发配置 =====
+    # 基础存储路径(本地开发时使用)
+    base-path: E:/AllProjects/Project1/IDEA/Mall/uploads
+    # 访问基础 URL(本地开发时使用 - 通过静态资源映射)
+    base-url: http://localhost:8080/uploads
 
     # ===== 生产服务器配置 (部署时使用下面的配置) =====
-    # # 基础存储路径(容器内路径)
-    base-path: /data/easymall/uploads
-    # # 访问基础 URL
-    base-url: http://103.40.14.112:34243/uploads
+#    # # 基础存储路径(容器内路径)
+#    base-path: /data/easymall/uploads
+#    # # 访问基础 URL
+#    base-url: http://8.134.192.13/uploads
 
     # 单个文件最大大小(字节) - 5MB
     max-size: 5242880

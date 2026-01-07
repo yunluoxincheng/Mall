@@ -542,9 +542,9 @@ const goToUserDetail = () => {
   router.push('/profile/edit')
 }
 
-// 返回上一页
+// 返回首页
 const goBackHome = () => {
-  router.go(-1)
+  router.push('/')
 }
 
 // 退出登录/切换用户

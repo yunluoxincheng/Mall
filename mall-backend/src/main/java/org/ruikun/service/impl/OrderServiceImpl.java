@@ -218,6 +218,12 @@ public class OrderServiceImpl implements IOrderService {
         order.setPaymentMethod(paymentMethod);
         order.setPayTime(LocalDateTime.now());
         orderMapper.updateById(order);
+
+        // 支付成功后更新商品销量
+        List<OrderItem> orderItems = orderItemMapper.getOrderItemsByOrderId(orderId);
+        for (OrderItem orderItem : orderItems) {
+            productMapper.increaseSales(orderItem.getProductId(), orderItem.getQuantity());
+        }
     }
 
     @Override
